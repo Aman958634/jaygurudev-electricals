@@ -54,6 +54,18 @@ export function SiteDataProvider({ children }) {
     return () => controller.abort();
   }, [refreshRequest]);
 
+  // Google aggregate data is served by our backend and refreshed there on a
+  // quota-controlled schedule. Re-read only the settings resource while a
+  // public tab remains open; the browser never calls Google directly.
+  useEffect(() => {
+    const refreshGoogleSettings = () => {
+      if (document.visibilityState === "visible") setRefreshRequest((current) => ({ revision: current.revision + 1, keys: ["settings"] }));
+    };
+    const timer = window.setInterval(refreshGoogleSettings, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", refreshGoogleSettings);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", refreshGoogleSettings); };
+  }, []);
+
   const refresh = useCallback((keys) => {
     const requestedKeys = keys === undefined
       ? allResourceKeys

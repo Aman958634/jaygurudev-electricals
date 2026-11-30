@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { logAdminActivity } from '../services/activityLog.js';
 
 const router = Router();
+const googleManagedMetrics = new Set(['google_rating', 'happy_reviews', 'google_reviews']);
 
 router.get('/', async (req, res, next) => {
   try {
@@ -36,6 +37,7 @@ router.post('/', requireAuth, [
       return res.status(400).json({ success: false, message: 'Validation failed.', errors: errors.array() });
     }
 
+    if (googleManagedMetrics.has(String(req.body.metric_key || '').trim())) return res.status(403).json({ success: false, message: 'Google rating and review statistics are managed by the protected SerpApi synchronization.' });
     const result = await query(
       'INSERT INTO business_statistics (metric_key, metric_value, label, display_order, is_active) VALUES (?, ?, ?, ?, ?)',
       [
@@ -59,6 +61,7 @@ router.put('/:id', requireAuth, async (req, res, next) => {
     if (!statistic) {
       return res.status(404).json({ success: false, message: 'Business statistic not found.' });
     }
+    if (googleManagedMetrics.has(statistic.metric_key) || googleManagedMetrics.has(String(req.body.metric_key ?? '').trim())) return res.status(403).json({ success: false, message: 'Google rating and review statistics are managed by the protected SerpApi synchronization.' });
     await query(
       `UPDATE business_statistics
        SET metric_key = ?, metric_value = ?, label = ?, display_order = ?, is_active = ?

@@ -3,10 +3,12 @@ import { getWhatsAppUrl } from "../../utils/whatsapp.js";
 import WhatsAppIcon from "../common/WhatsAppIcon.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useSiteData } from "../../context/SiteDataContext.jsx";
+import { googleReviewStatistics } from "../../utils/googleReviews.js";
 
 export default function Testimonials() {
   const { t } = useLanguage();
   const { business } = useSiteData();
+  const googleStatistics = googleReviewStatistics(business);
   const googleReviewUrl = (() => {
     try {
       const url = new URL(business.googleReviewUrl || business.googleBusinessUrl || business.mapsUrl);
@@ -22,6 +24,7 @@ export default function Testimonials() {
         <span className="eyebrow">{t("Your feedback matters")}</span>
         <h2>{t("Have you visited us?")}</h2>
         <p>{t("Your feedback helps us improve. Share your experience with our team directly.")}</p>
+        {googleStatistics && <p className="feedback-google-summary">{googleStatistics.rating} Google rating from {googleStatistics.formattedReviewCount} Google Reviews.</p>}
         <a className="button button-outline" href={getWhatsAppUrl(`${t("Hello")} ${business.name}, ${t("I would like to share feedback about my experience.")}`, business)} target="_blank" rel="noreferrer"><WhatsAppIcon className="whatsapp-icon" /> {t("Share feedback")}</a>
         {googleReviewUrl && <a className="button button-outline" href={googleReviewUrl} target="_blank" rel="noopener noreferrer">{t("Read our Google Reviews")}</a>}
       </div>

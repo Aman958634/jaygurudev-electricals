@@ -3,6 +3,7 @@ import { body, validationResult } from 'express-validator';
 import { query, queryOne } from '../config/db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { logAdminActivity } from '../services/activityLog.js';
+import { getGoogleReviewsSyncStatus, GoogleReviewsSyncError, syncGoogleReviews, updateGoogleReviewsSyncConfiguration } from '../services/googleReviewsSync.js';
 
 const router = Router();
 const businessAddress = 'Guruttech House, Deep Glass & Hardware wali gali, opp. Jilla Panchayat, Dhundhiyawadi, Palanpur, Gujarat 385001';
@@ -12,6 +13,7 @@ const urlKeys = new Set([
 ]);
 const coordinateKeys = new Set(['latitude', 'longitude']);
 const phoneKeys = new Set(['phone', 'secondaryPhone', 'phoneDigits']);
+const managedGoogleKeys = new Set(['googleRating', 'googleReviewCount', 'googleReviewVerified', 'googleReviewsLastSyncedAt', 'googleReviewsLastError']);
 
 function isLegacyShopAddress(address) {
   const normalized = String(address || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -112,11 +114,57 @@ router.get('/admin/list', requireAuth, async (req, res, next) => {
   }
 });
 
+router.get('/google-reviews/status', requireAuth, async (req, res, next) => {
+  try { return res.json({ success: true, data: await getGoogleReviewsSyncStatus() }); } catch (error) { return next(error); }
+});
+
+router.put('/google-reviews/config', requireAuth, [
+  body('enabled').optional().isBoolean(),
+  body('intervalMinutes').optional().isInt({ min: 240, max: 1440 }),
+], async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ success: false, message: 'Google Reviews synchronization settings are invalid.', errors: errors.array() });
+    const status = await updateGoogleReviewsSyncConfiguration({
+      enabled: req.body.enabled === undefined ? undefined : (req.body.enabled === true || req.body.enabled === 'true'),
+      intervalMinutes: req.body.intervalMinutes === undefined ? undefined : Number(req.body.intervalMinutes),
+    });
+    await logAdminActivity(req.admin.id, 'update', 'google_reviews_sync', null, { enabled: status.enabled, intervalMinutes: status.intervalMinutes });
+    return res.json({ success: true, message: 'Google Reviews synchronization settings saved.', data: status });
+  } catch (error) { return next(error); }
+});
+
+router.post('/google-reviews/test', requireAuth, async (req, res, next) => {
+  try {
+    const data = await syncGoogleReviews({ persist: false, ignoreEnabled: true });
+    await logAdminActivity(req.admin.id, 'test_connection', 'google_reviews_sync', null, { placeId: data.placeId });
+    return res.json({ success: true, message: 'SerpApi Google Maps connection verified.', data });
+  } catch (error) {
+    if (error instanceof GoogleReviewsSyncError) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
+router.post('/google-reviews/sync', requireAuth, async (req, res, next) => {
+  try {
+    // A manual administrator refresh is intentionally independent of the
+    // automatic scheduler toggle, while sharing the same provider budget and
+    // cross-process lock.
+    const data = await syncGoogleReviews({ ignoreEnabled: true });
+    await logAdminActivity(req.admin.id, 'sync', 'google_reviews_sync', null, { placeId: data.placeId, reviewCount: data.reviewCount });
+    return res.json({ success: true, message: 'Google Reviews synchronized.', data: await getGoogleReviewsSyncStatus() });
+  } catch (error) {
+    if (error instanceof GoogleReviewsSyncError) return res.status(error.statusCode).json({ success: false, message: error.message });
+    return next(error);
+  }
+});
+
 router.post('/', requireAuth, [body('key_name').notEmpty().trim(), body('key_value').exists()], async (req, res, next) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ success: false, message: 'Validation failed.', errors: errors.array() });
     const key = String(req.body.key_name).trim();
+    if (managedGoogleKeys.has(key)) return res.status(403).json({ success: false, message: 'Google rating and review values are managed by the protected SerpApi synchronization.' });
     const value = String(req.body.key_value ?? '');
     const validationError = settingValidationError(key, value);
     if (validationError) return res.status(400).json({ success: false, message: validationError });
@@ -135,6 +183,7 @@ router.put('/:key_name', requireAuth, async (req, res, next) => {
   try {
     const setting = await queryOne('SELECT * FROM site_settings WHERE key_name = ?', [req.params.key_name]);
     if (!setting) return res.status(404).json({ success: false, message: 'Setting not found.' });
+    if (managedGoogleKeys.has(req.params.key_name)) return res.status(403).json({ success: false, message: 'Google rating and review values are managed by the protected SerpApi synchronization.' });
     const value = String(req.body.key_value ?? setting.key_value);
     const validationError = settingValidationError(req.params.key_name, value);
     if (validationError) return res.status(400).json({ success: false, message: validationError });

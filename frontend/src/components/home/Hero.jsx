@@ -8,6 +8,7 @@ import { getHeroContent } from "../../utils/pageContent.js";
 import { useEnquiry } from "../../context/EnquiryContext.jsx";
 import { getRetailEnquiryMessage, getWhatsAppUrl } from "../../utils/whatsapp.js";
 import WhatsAppIcon from "../common/WhatsAppIcon.jsx";
+import { googleReviewStatistics } from "../../utils/googleReviews.js";
 
 const assurances = [
   { icon: BadgeCheck, label: "Electricals" },
@@ -24,9 +25,14 @@ export default function Hero() {
     ? homePage.data
     : pages.data.find((item) => item.slug === "home");
   const heroContent = getHeroContent(savedHomePage);
-  const displayedStatistics = statistics.data.filter((statistic) =>
-    ["google_rating", "happy_reviews", "years_of_service"].includes(statistic.metric_key),
-  );
+  const googleStatistics = googleReviewStatistics(business);
+  const displayedStatistics = [
+    ...(googleStatistics ? [
+      { metric_key: "google_rating", metric_value: googleStatistics.rating, label: "Google Rating" },
+      { metric_key: "google_reviews", metric_value: googleStatistics.formattedReviewCount, label: "Google Reviews" },
+    ] : []),
+    ...statistics.data.filter((statistic) => statistic.metric_key === "years_of_service"),
+  ];
   return (
     <section className="hero-section" id="home">
       <div className="container hero-layout">
@@ -48,10 +54,10 @@ export default function Hero() {
           </div>
           <div className="hero-statistics" aria-label={t("Customer trust and experience")}>
             {displayedStatistics.map((statistic) => {
-              const isGoogleStatistic = ["google_rating", "happy_reviews"].includes(statistic.metric_key);
+              const isGoogleStatistic = ["google_rating", "google_reviews"].includes(statistic.metric_key);
               const Statistic = isGoogleStatistic ? "a" : "div";
               return (
-              <Statistic className={`hero-stat${isGoogleStatistic ? " hero-stat--google" : ""}`} key={statistic.metric_key} {...(isGoogleStatistic ? { href: business.mapsUrl, target: "_blank", rel: "noopener noreferrer", "aria-label": `${statistic.label}: ${statistic.metric_value}. Open the Google Business listing.` } : {})}>
+              <Statistic className={`hero-stat${isGoogleStatistic ? " hero-stat--google" : ""}`} key={statistic.metric_key} {...(isGoogleStatistic ? { href: business.googleReviewUrl || business.googleBusinessUrl || business.mapsUrl, target: "_blank", rel: "noopener noreferrer", "aria-label": `${statistic.label}: ${statistic.metric_value}. Open the Google Business listing.` } : {})}>
                 <strong>{statistic.metric_value} {statistic.metric_key === "google_rating" && <Star size={15} fill="currentColor" aria-hidden="true" />}</strong>
                 <span>{t(statistic.label)}</span>
               </Statistic>

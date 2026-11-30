@@ -22,6 +22,7 @@ import productImportRoutes from './routes/productImport.js';
 import errorHandler from './middleware/errorHandler.js';
 import { identifyAuthenticatedAdmin } from './middleware/auth.js';
 import { backendBindHost, trustProxyHops } from './utils/networkSecurity.js';
+import { startGoogleReviewsSync } from './services/googleReviewsSync.js';
 
 dotenv.config();
 
@@ -112,6 +113,7 @@ server.on('listening', async () => {
   }
 
   console.log(`Jay GuruDev backend listening on ${BIND_HOST || 'all local development interfaces'}:${PORT}`);
+  startGoogleReviewsSync().catch((error) => console.error(`Google Reviews synchronization scheduler could not start: ${error.message}`));
 });
 
 server.on('close', async () => {
