@@ -2818,3 +2818,180 @@ body { font-size: var(--text-base); line-height: var(--line-height-normal); }
   .products-page .product-grid,
   .related-products-section .product-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* --------------------------------------------------------------------------
+   Client-approved public showroom theme. Kept inside .public-site so the
+   established Admin Panel palette and import tools remain untouched.
+   -------------------------------------------------------------------------- */
+.public-site {
+  --navy: #073D2A;
+  --navy-deep: #052F21;
+  --ink: #12392A;
+  --muted: #587063;
+  --orange: #FFC928;
+  --orange-deep: #8D6500;
+  --line: #DDE5D9;
+  --paper: #F7F3E8;
+  --white: #FFFFFF;
+  --forest-green: #073D2A;
+  --secondary-green: #0B5036;
+  --whatsapp-green: #128C4B;
+  --golden-yellow: #FFC928;
+  background: #FFFFFF;
+  color: var(--ink);
+}
+
+.public-site .section-soft,
+.public-site .catalog-products,
+.public-site .products-page,
+.public-site .brand-page,
+.public-site .categories-page,
+.public-site .gallery-page { background: var(--paper); }
+
+.public-site .site-header {
+  border-bottom-color: rgba(7, 61, 42, .13);
+  background: rgba(255, 255, 255, .97);
+}
+
+.public-site .desktop-nav a { color: #365E4D; }
+.public-site .desktop-nav a:hover,
+.public-site .desktop-nav a.active { color: var(--forest-green); }
+.public-site .desktop-nav a.active::after { background: var(--golden-yellow); }
+.public-site .nav-search { border-color: #D8E5DC; background: #F9FBF8; }
+.public-site .nav-search button { background: var(--forest-green); color: #fff; }
+.public-site .nav-search:focus-within { background: #fff; box-shadow: 0 0 0 3px rgba(255, 201, 40, .28); }
+.public-site .nav-enquiry-list { border-color: #D8E5DC; background: #F7F3E8; color: var(--forest-green); }
+.public-site .nav-enquiry-list:hover { border-color: var(--golden-yellow); background: #FFF8DD; }
+.public-site .nav-enquiry-list-count { background: var(--golden-yellow); color: var(--forest-green); }
+.public-site .nav-language,
+.public-site .menu-toggle { border: 1px solid #D8E5DC; background: #fff; color: var(--forest-green); }
+.public-site .nav-language:hover,
+.public-site .nav-language:focus-visible,
+.public-site .menu-toggle:hover { border-color: var(--golden-yellow); background: #FFF8DD; }
+.public-site .nav-language-menu { border-color: #D8E5DC; box-shadow: 0 12px 30px rgba(7, 61, 42, .16); }
+.public-site .nav-language-menu button { color: var(--forest-green); }
+.public-site .nav-language-menu button:hover,
+.public-site .nav-language-menu button.active { background: #FFF6CF; color: var(--forest-green); }
+
+.public-site .hero-section {
+  background:
+    radial-gradient(circle at 88% 8%, rgba(255, 201, 40, .18), transparent 25%),
+    linear-gradient(112deg, #052F21 0%, var(--forest-green) 50%, var(--secondary-green) 100%);
+}
+
+.public-site .hero-kicker { color: #FFF0AA; }
+.public-site .kicker-dot { background: var(--golden-yellow); box-shadow: 0 0 0 5px rgba(255, 201, 40, .17); }
+.public-site .hero-copy h1 span { color: var(--golden-yellow); }
+.public-site .hero-description { color: #D5E5DB; }
+.public-site .hero-assurances span { color: #ECF5EF; }
+.public-site .hero-assurances svg { color: var(--golden-yellow); }
+.public-site .hero-actions .button-primary { background: var(--golden-yellow); border-color: var(--golden-yellow); color: #073D2A; }
+.public-site .hero-actions .button-primary:hover { background: #FFD64D; border-color: #FFD64D; color: #073D2A; }
+.public-site .hero-actions .button-whatsapp { background: var(--whatsapp-green); border-color: var(--whatsapp-green); }
+.public-site .hero-actions .button-whatsapp:hover { background: #0D743C; border-color: #0D743C; }
+.public-site .hero-actions .button-light { background: #fff; border-color: #fff; color: var(--forest-green); }
+.public-site .hero-actions .button-light:hover { background: #F7F3E8; }
+.public-site .hero-stat strong { color: #fff; }
+.public-site .hero-stat strong svg,
+.public-site .hero-location span { color: var(--golden-yellow); }
+.public-site .hero-stat span,
+.public-site .hero-location { color: #D5E5DB; }
+.public-site .hero-stat--google:hover { background: rgba(255, 255, 255, .11); }
+.public-site .hero-stat:hover strong { color: #FFF0A7; text-shadow: 0 0 14px rgba(255, 201, 40, .24); }
+.public-site .hero-visual { background: #0B5036; box-shadow: 0 0 0 1px rgba(255, 201, 40, .38), 0 20px 42px rgba(0, 33, 21, .35); }
+.public-site .hero-image-shade { background: linear-gradient(90deg, rgba(7, 61, 42, .73) 0%, rgba(7, 61, 42, .22) 43%, rgba(7, 61, 42, .04) 100%), linear-gradient(180deg, rgba(7, 61, 42, 0) 45%, rgba(5, 47, 33, .42) 100%); }
+.public-site .hero-experience-badge { background: linear-gradient(145deg, rgba(7, 61, 42, .96), rgba(11, 80, 54, .86)); }
+.public-site .hero-quick-categories { display: none; }
+
+.public-site .button-primary { background: var(--forest-green); color: #fff; }
+.public-site .button-primary:hover { background: var(--secondary-green); }
+.public-site .button-outline { border-color: #C6D8CB; color: var(--forest-green); }
+.public-site .button-outline:hover { border-color: var(--golden-yellow); background: #FFF9E5; color: var(--forest-green); }
+.public-site .button-light { color: var(--forest-green); }
+.public-site .section-title :is(h1, h2),
+.public-site .text-link,
+.public-site .product-detail-heading h1,
+.public-site .product-detail-copy h2,
+.public-site .related-products-section h2 { color: var(--forest-green); }
+.public-site .section-title :is(h1, h2) span,
+.public-site .eyebrow,
+.public-site .product-brand,
+.public-site .product-detail-brand { color: var(--orange-deep); }
+.public-site .text-link:hover { color: var(--secondary-green); }
+.public-site .trust-strip { background: #fff; border-bottom-color: #DDE5D9; }
+.public-site .trust-icon { background: #FFF6CF; color: var(--forest-green); }
+.public-site .category-overlay { background: linear-gradient(180deg, rgba(7, 61, 42, .03) 12%, rgba(5, 47, 33, .83) 100%); }
+.public-site .category-icon { background: rgba(7, 61, 42, .45); color: #FFF1A8; }
+.public-site .category-card:hover .category-arrow { border-color: var(--golden-yellow); background: var(--golden-yellow); color: var(--forest-green); }
+.public-site .contact-section,
+.public-site .wholesale-banner { background: linear-gradient(115deg, var(--forest-green), var(--secondary-green)); }
+.public-site .contact-card { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .09); }
+.public-site .feedback-card { background: #FFFDF7; border-color: #E0E7D8; }
+.public-site .product-card,
+.public-site .categories-page-card,
+.public-site .brand-directory-card,
+.public-site .product-detail-card,
+.public-site .products-page-callout { border-color: #DDE5D9; }
+.public-site .product-card:hover,
+.public-site .categories-page-card:hover,
+.public-site .brand-directory-card:hover { border-color: #D4A800; box-shadow: 0 12px 28px rgba(7, 61, 42, .11); }
+.public-site .product-image,
+.public-site .product-detail-image-wrap { background: #F7F3E8; }
+.public-site .site-footer { background: #052F21; }
+.public-site .footer-link:hover,
+.public-site .footer-contact a:hover { color: var(--golden-yellow); }
+.public-site .footer-contact svg { color: var(--golden-yellow); }
+.public-site .footer-contact svg.whatsapp-icon { background: transparent; color: #25D366; }
+.public-site .floating-whatsapp { background: var(--whatsapp-green); color: #fff; }
+.public-site .floating-whatsapp { border-color: rgba(255, 255, 255, .82); }
+
+@media (max-width: 640px) {
+  .public-site { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+  .public-site .site-header { z-index: 40; }
+  .public-site .site-header > .navbar { padding: 10px 14px 11px; }
+  .public-site .navbar .brand-logo { width: min(148px, 42vw); }
+  .public-site .navbar .nav-search { min-height: 42px; border: 1px solid #D8E5DC; border-radius: 8px; background: #F9FBF8; }
+  .public-site .navbar .nav-search button { width: 34px; height: 34px; border-radius: 6px; }
+  .public-site .nav-enquiry-list { width: 36px; min-width: 36px; min-height: 36px; padding: 0; border-radius: 8px; }
+  .public-site .nav-enquiry-list-label { display: none; }
+  .public-site .nav-enquiry-list-count { top: -6px; right: -5px; min-width: 17px; height: 17px; }
+  .public-site .nav-language,
+  .public-site .menu-toggle { width: 36px; height: 36px; border-radius: 8px; }
+  .public-site .mobile-menu { border-top-color: #DDE5D9; background: #fff; box-shadow: 0 14px 28px rgba(7, 61, 42, .13); }
+  .public-site .mobile-menu a { color: var(--forest-green); }
+  .public-site .mobile-menu a.active { color: var(--secondary-green); }
+
+  .public-site .hero-layout { display: flex; flex-direction: column; gap: 0; padding-top: 29px; padding-bottom: 18px; }
+  .public-site .hero-copy { width: 100%; padding-bottom: 23px; }
+  .public-site .hero-kicker { margin-bottom: 14px; font-size: 11px; }
+  .public-site .hero-copy h1 { margin-bottom: 14px; font-size: clamp(34px, 10vw, 45px); line-height: 1.05; }
+  .public-site .hero-description { margin-bottom: 19px; font-size: 13px; line-height: 1.72; }
+  .public-site .hero-assurances { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 10px; margin-bottom: 20px; }
+  .public-site .hero-assurances span { font-size: 10px; }
+  .public-site .hero-actions { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .public-site .hero-actions .button { width: 100%; min-height: 48px; padding-inline: 16px; font-size: 12px; }
+  .public-site .hero-statistics { width: 100%; margin-top: 22px; }
+  .public-site .hero-stat { padding: 0 6px; }
+  .public-site .hero-stat strong { font-size: clamp(20px, 6.5vw, 25px); }
+  .public-site .hero-stat span { font-size: 9px; }
+  .public-site .hero-location { display: flex; max-width: 100%; margin-top: 17px; line-height: 1.55; }
+  .public-site .hero-visual { width: 100%; min-height: 245px; margin: 0; border-radius: 12px; }
+  .public-site .hero-quick-categories { display: grid; width: 100%; gap: 9px; padding: 16px 0 0; }
+  .public-site .hero-quick-categories > span { color: #E8F1EB; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+  .public-site .hero-quick-categories > div { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .public-site .hero-quick-categories > div::-webkit-scrollbar { display: none; }
+  .public-site .hero-quick-categories a { display: inline-flex; min-height: 31px; align-items: center; flex: 0 0 auto; padding: 0 11px; border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font-size: 10px; font-weight: 700; }
+  .public-site .hero-quick-categories a:active { background: var(--golden-yellow); color: var(--forest-green); }
+
+  .public-site .mobile-contact-dock { z-index: 50; height: calc(62px + env(safe-area-inset-bottom)); border-top-color: rgba(7, 61, 42, .16); background: #fff; box-shadow: 0 -6px 20px rgba(7, 61, 42, .13); }
+  .public-site .mobile-contact-dock a { color: var(--forest-green); font-size: 13px; }
+  .public-site .mobile-contact-dock a + a { background: var(--whatsapp-green); color: #fff; }
+  .public-site .floating-whatsapp { display: none; }
+  .public-site .site-footer { padding-bottom: 26px; }
+}
+
+@media (max-width: 359px) {
+  .public-site .navbar .brand-logo { width: min(125px, 39vw); }
+  .public-site .hero-assurances { grid-template-columns: 1fr; }
+  .public-site .hero-stat strong { font-size: 19px; }
+}

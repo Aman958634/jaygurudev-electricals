@@ -27,7 +27,7 @@ export default function App() {
 
 function PublicSite() {
   return (
-    <>
+    <div className="public-site">
       <ScrollToTop />
       <Navbar />
       <main>
@@ -48,6 +48,6 @@ function PublicSite() {
       <WholesaleEnquiryForm />
       <WholesaleEnquiryList />
       <DealerQuotationForm />
-    </>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { ArrowRight, BadgeCheck, FileText, Lightbulb, Plug, ShieldCheck, Star } from "lucide-react";
+import { Link } from "react-router-dom";
 import Button from "../common/Button.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import showroom from "../../assets/images/reference-showroom-hero.webp";
@@ -19,7 +20,7 @@ const assurances = [
 
 export default function Hero() {
   const { language, t } = useLanguage();
-  const { business, homePage, pages, statistics, refresh } = useSiteData();
+  const { business, categories, homePage, pages, statistics, refresh } = useSiteData();
   const { openDealerQuotation } = useEnquiry();
   const savedHomePage = !Array.isArray(homePage.data) && homePage.data
     ? homePage.data
@@ -107,6 +108,16 @@ export default function Hero() {
             </div>
           </div>
         </div>
+        {categories.data.length > 0 && <nav className="hero-quick-categories" aria-label={t("Shop by Category")}>
+          <span>{t("Quick categories")}</span>
+          <div>
+            {categories.data.slice(0, 5).map((category) => (
+              <Link key={category.id || category.slug || category.name} to={`/products?category=${encodeURIComponent(category.slug || category.name)}`}>
+                {t(category.name)}
+              </Link>
+            ))}
+          </div>
+        </nav>}
       </div>
     </section>
   );
