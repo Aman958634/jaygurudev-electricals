@@ -25,8 +25,10 @@ export default function Testimonials() {
         <h2>{t("Have you visited us?")}</h2>
         <p>{t("Your feedback helps us improve. Share your experience with our team directly.")}</p>
         {googleStatistics && <p className="feedback-google-summary">{googleStatistics.rating} Google rating from {googleStatistics.formattedReviewCount} Google Reviews.</p>}
-        <a className="button button-outline" href={getWhatsAppUrl(`${t("Hello")} ${business.name}, ${t("I would like to share feedback about my experience.")}`, business)} target="_blank" rel="noreferrer"><WhatsAppIcon className="whatsapp-icon" /> {t("Share feedback")}</a>
-        {googleReviewUrl && <a className="button button-outline" href={googleReviewUrl} target="_blank" rel="noopener noreferrer">{t("Read our Google Reviews")}</a>}
+        <div className="feedback-actions">
+          <a className="button feedback-action feedback-action--whatsapp" href={getWhatsAppUrl(`${t("Hello")} ${business.name}, ${t("I would like to share feedback about my experience.")}`, business)} target="_blank" rel="noreferrer"><WhatsAppIcon className="whatsapp-icon whatsapp-icon--inverse" /> {t("Share feedback")}</a>
+          {googleReviewUrl && <a className="button feedback-action feedback-action--google" href={googleReviewUrl} target="_blank" rel="noopener noreferrer">{t("Read our Google Reviews")}</a>}
+        </div>
       </div>
     </section>
   );

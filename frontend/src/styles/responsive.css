@@ -2995,3 +2995,166 @@ body { font-size: var(--text-base); line-height: var(--line-height-normal); }
   .public-site .hero-assurances { grid-template-columns: 1fr; }
   .public-site .hero-stat strong { font-size: 19px; }
 }
+
+/* Post-theme regression fixes: local to public pages and intentionally more
+   specific than the legacy catalogue styles above. */
+.public-site .feedback-card {
+  gap: 0;
+  max-width: 880px;
+  margin-inline: auto;
+  padding: clamp(30px, 4vw, 48px);
+  border-color: #D7E3D8;
+  background: #FFFFFF;
+  box-shadow: 0 12px 32px rgba(7, 61, 42, .07);
+}
+
+.public-site .feedback-card .eyebrow,
+.public-site .feedback-card h2,
+.public-site .feedback-card p,
+.public-site .feedback-google-summary,
+.public-site .product-info h3,
+.public-site .product-info h3 a { background: transparent; }
+
+.public-site .feedback-card .eyebrow { color: var(--orange-deep); }
+.public-site .feedback-card h2 { color: var(--forest-green); }
+.public-site .feedback-card > p { margin-bottom: 10px; color: #466455; }
+.public-site .feedback-google-summary { color: var(--forest-green) !important; font-weight: 700; }
+.public-site .feedback-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; width: 100%; margin-top: 16px; }
+.public-site .feedback-action { min-width: 205px; min-height: 46px !important; padding: 0 20px; border-radius: 7px; font-size: 13px !important; font-weight: 700; }
+.public-site .feedback-action--whatsapp { border-color: var(--whatsapp-green); background: var(--whatsapp-green); color: #FFFFFF; }
+.public-site .feedback-action--whatsapp:hover,
+.public-site .feedback-action--whatsapp:focus-visible { border-color: #0D743C; background: #0D743C; color: #FFFFFF; }
+.public-site .feedback-action--google { border-color: #AFC8B6; background: #FFFFFF; color: var(--forest-green); }
+.public-site .feedback-action--google:hover,
+.public-site .feedback-action--google:focus-visible { border-color: var(--forest-green); background: #F7F3E8; color: var(--forest-green); }
+
+.public-site .contact-section { background: linear-gradient(120deg, #073D2A, #0B5036); }
+.public-site .contact-section .section-title :is(h1, h2) { color: #FFFFFF; }
+.public-site .contact-section .section-title :is(h1, h2) span,
+.public-site .contact-section .section-title .eyebrow { color: #FFC928; }
+.public-site .contact-section .section-title p { color: #F1F5F3; }
+.public-site .contact-card { border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .1); }
+.public-site a.contact-card:hover,
+.public-site a.contact-card:focus-visible { border-color: #FFC928; background: rgba(255, 255, 255, .15); }
+.public-site .contact-icon { flex: 0 0 auto; background: #FFFFFF; color: var(--forest-green); }
+.public-site .contact-card small,
+.public-site .contact-hours em { color: #F1F5F3; }
+.public-site .contact-card strong { color: #FFFFFF; }
+.public-site .contact-card em { color: #FFC928; }
+.public-site .contact-card em svg { color: currentColor; }
+.public-site .contact-whatsapp { border-color: var(--whatsapp-green); background: var(--whatsapp-green); color: #FFFFFF; }
+.public-site .contact-whatsapp:hover { border-color: #0D743C; background: #0D743C; }
+
+.public-site .product-card,
+.public-site .product-card .product-info,
+.public-site .product-card .product-image,
+.public-site .products-page .product-image,
+.public-site .catalog-products .homepage-product-image,
+.public-site .product-detail-image-wrap { background: #FFFFFF; }
+.public-site .product-card .product-image,
+.public-site .products-page .product-image,
+.public-site .catalog-products .homepage-product-image { display: grid; place-items: center; overflow: hidden; }
+.public-site .product-card .product-image img,
+.public-site .products-page .product-image img,
+.public-site .catalog-products .homepage-product-image img { width: 100%; height: 100%; padding: 14px; background: #FFFFFF; object-fit: contain; object-position: center; }
+.public-site .product-card .product-info { min-height: 248px; padding: 15px; }
+.public-site .product-card .product-info h3 { min-height: 2.8em; margin: 0 0 8px; color: var(--forest-green); font-size: 15px; line-height: 1.4; }
+.public-site .product-card .product-info h3 a:hover { color: var(--secondary-green); }
+.public-site .product-card .product-card-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 7px 10px; min-height: 34px; margin: 0 0 9px; }
+.public-site .product-card .product-brand-lockup { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
+.public-site .product-card .product-brand-logo { width: 30px; height: 24px; flex: 0 0 auto; object-fit: contain; }
+.public-site .product-card .product-brand { min-width: 0; overflow: hidden; color: #315E49; font-size: 10px; letter-spacing: .035em; text-overflow: ellipsis; white-space: nowrap; }
+.public-site .product-card .product-category { max-width: 116px; overflow: hidden; color: #5D7568; font-size: 10px; font-weight: 600; line-height: 1.35; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.public-site .product-card .product-specification { min-height: 3.15em; margin: 0 0 9px; color: #587063; font-size: 11px; line-height: 1.55; }
+.public-site .product-card .product-price { min-height: 19px; margin: 0 0 10px; color: var(--forest-green); font-size: 14px; font-weight: 800; }
+.public-site .product-card-actions { margin-top: auto; }
+.public-site .product-card .product-view-details,
+.public-site .product-card .product-enquire { min-height: 42px; border-color: #C9D9CD; border-radius: 6px; background: #FFFFFF; color: var(--forest-green); }
+.public-site .product-card .product-view-details:hover { border-color: var(--forest-green); background: #F7F3E8; }
+.public-site .product-card .product-enquire:hover,
+.public-site .product-card .product-enquire:focus-visible { border-color: var(--whatsapp-green); background: #F0F9F3; color: #0D743C; }
+.public-site .product-card .product-enquire-list { border-color: #E4C76B; background: #FFF9E4; color: #6F5600; }
+.public-site .product-card .product-enquire-list:hover,
+.public-site .product-card .product-enquire-list:focus-visible { border-color: #C99C00; background: #FFF2B4; color: #614A00; }
+
+@media (max-width: 640px) {
+  .public-site .feedback-card { padding: 30px 18px; }
+  .public-site .feedback-actions { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 15px; }
+  .public-site .feedback-action { width: 100%; min-width: 0; }
+  .public-site .contact-card { min-height: 104px; padding: 13px; }
+  .public-site .contact-card strong { font-size: 11px; }
+  .public-site .contact-card small,
+  .public-site .contact-card em { font-size: 9px; }
+  /* Leave the final catalogue actions above the fixed Call / WhatsApp dock. */
+  .public-site .products-page,
+  .public-site .product-detail-section { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .public-site .product-card .product-info { min-height: 0; padding: 12px; }
+  .public-site .product-card .product-info h3 { min-height: 2.8em; font-size: 14px; }
+  .public-site .product-card .product-card-meta { grid-template-columns: 1fr; gap: 4px; min-height: 0; }
+  .public-site .product-card .product-category { max-width: 100%; text-align: left; }
+  .public-site .product-card .product-specification { min-height: 3.2em; font-size: 10px; }
+  .public-site .product-card .product-price { min-height: 17px; font-size: 12px; }
+}
+
+/* Wholesale section: full-bleed surface only. Its established inner layout,
+   action order, sizing, spacing, and breakpoint behaviour are intentionally
+   left to the existing wholesale rules. */
+.public-site .wholesale-wrap {
+  width: 100%;
+  margin: 0;
+  background: linear-gradient(115deg, var(--forest-green), var(--secondary-green));
+}
+
+.public-site .wholesale-banner { background: transparent; }
+.public-site .wholesale-copy .eyebrow,
+.public-site .wholesale-copy h2 span,
+.public-site .wholesale-icon { color: #FFC928; }
+.public-site .wholesale-copy h2 { color: #FFFFFF; }
+.public-site .wholesale-copy p { color: #F1F5F3; }
+.public-site .wholesale-icon { background: rgba(255, 201, 40, .16); }
+
+.public-site .wholesale-actions .button-wholesale-catalogue {
+  border-color: #FFC928;
+  background: #FFC928;
+  color: #073D2A;
+}
+
+.public-site .wholesale-actions .button-wholesale-catalogue:hover,
+.public-site .wholesale-actions .button-wholesale-catalogue:focus-visible,
+.public-site .wholesale-actions .button-wholesale-catalogue:active {
+  border-color: #FFD85A;
+  background: #FFD85A;
+  color: #073D2A;
+}
+
+.public-site .wholesale-actions .button-wholesale-price {
+  border-color: rgba(255, 255, 255, .72);
+  background: #128C4B;
+  color: #FFFFFF;
+}
+
+.public-site .wholesale-actions .button-wholesale-price .whatsapp-icon { color: #FFFFFF; }
+.public-site .wholesale-actions .button-wholesale-price:hover,
+.public-site .wholesale-actions .button-wholesale-price:focus-visible,
+.public-site .wholesale-actions .button-wholesale-price:active {
+  border-color: #FFFFFF;
+  background: #0D743C;
+  color: #FFFFFF;
+}
+
+.public-site .wholesale-actions .button-wholesale-start {
+  border-color: #FFFFFF;
+  background: #FFFFFF;
+  color: #073D2A;
+}
+
+.public-site .wholesale-actions .button-wholesale-start .whatsapp-icon { color: #128C4B; }
+.public-site .wholesale-actions .button-wholesale-start:hover,
+.public-site .wholesale-actions .button-wholesale-start:focus-visible,
+.public-site .wholesale-actions .button-wholesale-start:active {
+  border-color: #F7F3E8;
+  background: #F7F3E8;
+  color: #073D2A;
+}
+
+.public-site .wholesale-actions .button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }

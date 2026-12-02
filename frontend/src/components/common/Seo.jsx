@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { BUSINESS_NAME, normalizeBusinessCopy } from "../../utils/branding.js";
 
 const SITE_URL = "https://jaygurudevelectricals.com";
-const SOCIAL_IMAGE_URL = `${SITE_URL}/social-preview.png`;
+const SOCIAL_IMAGE_URL = `${SITE_URL}/social-preview-green-v2.png`;
 
 export function getPublicImageUrl(image) {
   if (!image) return SOCIAL_IMAGE_URL;
@@ -27,6 +27,10 @@ function setMeta(attribute, key, content) {
     document.head.append(element);
   }
   element.setAttribute("content", content);
+}
+
+function removeMeta(attribute, key) {
+  document.head.querySelector(`meta[${attribute}="${key}"]`)?.remove();
 }
 
 export default function Seo({
@@ -54,6 +58,15 @@ export default function Seo({
     setMeta("property", "og:title", pageTitle);
     setMeta("property", "og:description", pageDescription);
     setMeta("property", "og:image", imageUrl);
+    if (!image) {
+      setMeta("property", "og:image:secure_url", imageUrl);
+      setMeta("property", "og:image:type", "image/png");
+      setMeta("property", "og:image:width", "1200");
+      setMeta("property", "og:image:height", "630");
+    } else {
+      ["og:image:secure_url", "og:image:type", "og:image:width", "og:image:height"]
+        .forEach((key) => removeMeta("property", key));
+    }
     setMeta("property", "og:image:alt", pageImageAlt);
     setMeta("property", "og:url", canonicalUrl);
     setMeta("property", "og:type", type);
