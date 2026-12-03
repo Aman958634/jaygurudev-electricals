@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "../services/api.js";
 import { BUSINESS as DEFAULT_BUSINESS, isLegacyShopAddress } from "../utils/constants.js";
 import { formatBusinessHours, parseBusinessHours, phoneDigits, validUrl } from "../utils/businessSettings.js";
@@ -22,6 +22,7 @@ export function SiteDataProvider({ children }) {
     Object.keys(resourcePaths).map((key) => [key, { data: [], loading: true, error: null }]),
   ));
   const [refreshRequest, setRefreshRequest] = useState(() => ({ revision: 0, keys: allResourceKeys }));
+  const lastSettingsRefresh = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,8 +31,9 @@ export function SiteDataProvider({ children }) {
         ...current,
         [key]: { ...current[key], loading: true, error: null },
       }));
-      apiRequest(path, { signal: controller.signal, cache: "no-store" })
+      apiRequest(path, { signal: controller.signal })
         .then((response) => {
+          if (key === "settings") lastSettingsRefresh.current = Date.now();
           setResources((current) => ({
             ...current,
             [key]: {
@@ -59,7 +61,9 @@ export function SiteDataProvider({ children }) {
   // public tab remains open; the browser never calls Google directly.
   useEffect(() => {
     const refreshGoogleSettings = () => {
-      if (document.visibilityState === "visible") setRefreshRequest((current) => ({ revision: current.revision + 1, keys: ["settings"] }));
+      if (document.visibilityState !== "visible" || Date.now() - lastSettingsRefresh.current < 5 * 60 * 1000) return;
+      lastSettingsRefresh.current = Date.now();
+      setRefreshRequest((current) => ({ revision: current.revision + 1, keys: ["settings"] }));
     };
     const timer = window.setInterval(refreshGoogleSettings, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", refreshGoogleSettings);

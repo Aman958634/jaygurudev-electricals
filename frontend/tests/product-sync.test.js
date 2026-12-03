@@ -219,7 +219,8 @@ test("business-hours settings preserve Sunday closed and format public hours", (
   assert.equal(legacySchedule[0].open, "09:30");
   assert.equal(legacySchedule[5].close, "19:15");
   assert.equal(legacySchedule[6].closed, true);
-  assert.equal(phoneDigits("+91 99744 91814"), "919974491814");
+  assert.equal(phoneDigits("7359119591"), "917359119591");
+  assert.equal(phoneDigits("+91 73591 19591"), "917359119591");
 });
 
 test("website settings is a direct, mobile-safe admin destination with all required sections", () => {

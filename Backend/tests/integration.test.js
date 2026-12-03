@@ -472,7 +472,7 @@ test('business settings persist through MySQL and the public settings endpoint',
     const login = await request('/api/admin/login', { method: 'POST', auth: false, body: { email: adminEmail, password: adminPassword } });
     token = login.token;
   }
-  const keys = ['name', 'phone', 'email', 'address', 'phoneDigits', 'hours', 'mapsUrl', 'businessHours', 'socialLinkedIn', 'footerDescription', 'footerNote'];
+  const keys = ['name', 'phone', 'email', 'address', 'phoneDigits', 'hours', 'mapsUrl', 'businessHours', 'socialLinkedIn', 'socialWhatsApp', 'footerDescription', 'footerNote'];
   const originals = await query(`SELECT key_name, key_value, description FROM site_settings WHERE key_name IN (${keys.map(() => '?').join(', ')})`, keys);
   const originalByKey = new Map(originals.map((row) => [row.key_name, row]));
   const marker = `SYNC-${Date.now()}`;
@@ -483,11 +483,12 @@ test('business settings persist through MySQL and the public settings endpoint',
     phone: '+91 99999 12345',
     email: `sync-${Date.now()}@example.test`,
     address: `${marker} Address`,
-    phoneDigits: '919999912345',
+    phoneDigits: '9999912345',
     hours: 'Monday–Saturday: 8:00 AM – 8:00 PM · Sunday: CLOSED',
     mapsUrl: 'https://maps.example.test/location',
     businessHours: JSON.stringify(Array.from({ length: 7 }, (_, index) => ({ day: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][index], open: '08:00', close: '20:00', closed: index === 6 }))),
     socialLinkedIn: 'https://www.linkedin.com/company/example',
+    socialWhatsApp: 'https://wa.me/9999912345',
   };
   try {
     for (const [key, value] of Object.entries(updates)) {
@@ -510,6 +511,8 @@ test('business settings persist through MySQL and the public settings endpoint',
     assert.equal(publicSettings.business.email, updates.email);
     assert.equal(publicSettings.business.mapsUrl, updates.mapsUrl);
     assert.equal(publicSettings.business.socialLinkedIn, updates.socialLinkedIn);
+    assert.equal(publicSettings.business.phoneDigits, '919999912345');
+    assert.equal(publicSettings.business.socialWhatsApp, 'https://wa.me/919999912345');
   } finally {
     for (const key of keys) {
       const original = originalByKey.get(key);
@@ -539,9 +542,11 @@ test('verified administrators bypass public request counts while public, expired
   const forwardedAdmin = await fetch(`${baseUrl}/api/admin/me`, { headers: adminHeaders });
   assert.equal(forwardedAdmin.status, 200);
 
+  // Public catalogue browsing has a substantially larger independent budget
+  // than sensitive endpoints. The prior global 200 request cap interrupted
+  // normal homepage navigation.
   const publicResponses = await Promise.all(Array.from({ length: 201 }, () => fetch(`${baseUrl}/api/health`, { headers: { 'X-Forwarded-For': '198.51.100.47' } })));
-  assert.equal(publicResponses.filter((response) => response.status === 200).length, 200);
-  assert.equal(publicResponses.filter((response) => response.status === 429).length, 1);
+  assert.equal(publicResponses.every((response) => response.status === 200), true);
 
   const badLoginHeaders = { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.48' };
   const failedLogins = await Promise.all(Array.from({ length: 11 }, () => fetch(`${baseUrl}/api/admin/login`, {
@@ -549,4 +554,11 @@ test('verified administrators bypass public request counts while public, expired
   })));
   assert.equal(failedLogins.filter((response) => response.status === 401).length, 10);
   assert.equal(failedLogins.filter((response) => response.status === 429).length, 1);
+
+  const badEnquiryHeaders = { 'Content-Type': 'application/json', 'X-Forwarded-For': '198.51.100.49' };
+  const failedEnquiries = await Promise.all(Array.from({ length: 11 }, () => fetch(`${baseUrl}/api/enquiries`, {
+    method: 'POST', headers: badEnquiryHeaders, body: JSON.stringify({}),
+  })));
+  assert.equal(failedEnquiries.filter((response) => response.status === 400).length, 10);
+  assert.equal(failedEnquiries.filter((response) => response.status === 429).length, 1);
 });

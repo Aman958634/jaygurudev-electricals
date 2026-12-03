@@ -6,6 +6,8 @@ proxy_read_timeout 600s;
 proxy_send_timeout 600s;
 
 location /api/ {
+    # Nginx is the only trusted hop. It appends the socket client IP on the
+    # right of X-Forwarded-For; Express trusts exactly this one loopback hop.
     proxy_pass http://127.0.0.1:5000;
     proxy_http_version 1.1;
     proxy_set_header Host $host;

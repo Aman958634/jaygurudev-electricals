@@ -8,6 +8,10 @@ Use these environment values in the systemd service:
 Environment=NODE_ENV=production
 Environment=TRUST_PROXY_HOPS=1
 Environment=BIND_HOST=127.0.0.1
+Environment=PUBLIC_READ_RATE_LIMIT_WINDOW_MS=900000
+Environment=PUBLIC_READ_RATE_LIMIT_MAX=900
+Environment=PUBLIC_MUTATION_RATE_LIMIT_WINDOW_MS=900000
+Environment=PUBLIC_MUTATION_RATE_LIMIT_MAX=30
 ```
 
 Use this Nginx API location (and keep the existing static-site location):
@@ -19,6 +23,8 @@ location /api/ {
     client_body_timeout 300s;
     proxy_read_timeout 600s;
     proxy_send_timeout 600s;
+    # Preserve the actual client address. Do not expose port 5000 publicly:
+    # Express trusts this one loopback Nginx hop only.
     proxy_pass http://127.0.0.1:5000;
     proxy_http_version 1.1;
     proxy_set_header Host $host;

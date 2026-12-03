@@ -74,8 +74,14 @@ export function formatBusinessHours(schedule) {
 }
 
 export function phoneDigits(value, fallback = "") {
-  const digits = String(value || "").replace(/\D/g, "");
-  return digits || fallback;
+  const normalize = (candidate) => {
+    let digits = String(candidate || "").replace(/\D/g, "");
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    if (digits.length === 10) return `91${digits}`;
+    if (digits.length === 11 && digits.startsWith("0")) return `91${digits.slice(1)}`;
+    return digits;
+  };
+  return normalize(value) || normalize(fallback);
 }
 
 export function validUrl(value) {

@@ -4,6 +4,7 @@ import { query, queryOne } from '../config/db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { logAdminActivity } from '../services/activityLog.js';
 import { getGoogleReviewsSyncStatus, GoogleReviewsSyncError, syncGoogleReviews, updateGoogleReviewsSyncConfiguration } from '../services/googleReviewsSync.js';
+import { normalizeIndianWhatsAppNumber, whatsappUrl } from '../utils/whatsapp.js';
 
 const router = Router();
 const businessAddress = 'Guruttech House, Deep Glass & Hardware wali gali, opp. Jilla Panchayat, Dhundhiyawadi, Palanpur, Gujarat 385001';
@@ -44,6 +45,15 @@ function settingValidationError(key, value) {
     }
   }
   return null;
+}
+
+function normalizedSettingValue(key, value) {
+  if (key === 'phoneDigits') return normalizeIndianWhatsAppNumber(value);
+  if (key === 'socialWhatsApp') {
+    const digits = String(value || '').match(/(?:wa\.me\/|api\.whatsapp\.com\/send\?phone=)?([0-9+()\s-]{10,})/i)?.[1];
+    return digits ? whatsappUrl(digits) : value;
+  }
+  return value;
 }
 
 function toBusiness(rows) {
@@ -165,7 +175,7 @@ router.post('/', requireAuth, [body('key_name').notEmpty().trim(), body('key_val
     if (!errors.isEmpty()) return res.status(400).json({ success: false, message: 'Validation failed.', errors: errors.array() });
     const key = String(req.body.key_name).trim();
     if (managedGoogleKeys.has(key)) return res.status(403).json({ success: false, message: 'Google rating and review values are managed by the protected SerpApi synchronization.' });
-    const value = String(req.body.key_value ?? '');
+    const value = normalizedSettingValue(key, String(req.body.key_value ?? ''));
     const validationError = settingValidationError(key, value);
     if (validationError) return res.status(400).json({ success: false, message: validationError });
     const result = await query(
@@ -184,7 +194,7 @@ router.put('/:key_name', requireAuth, async (req, res, next) => {
     const setting = await queryOne('SELECT * FROM site_settings WHERE key_name = ?', [req.params.key_name]);
     if (!setting) return res.status(404).json({ success: false, message: 'Setting not found.' });
     if (managedGoogleKeys.has(req.params.key_name)) return res.status(403).json({ success: false, message: 'Google rating and review values are managed by the protected SerpApi synchronization.' });
-    const value = String(req.body.key_value ?? setting.key_value);
+    const value = normalizedSettingValue(req.params.key_name, String(req.body.key_value ?? setting.key_value));
     const validationError = settingValidationError(req.params.key_name, value);
     if (validationError) return res.status(400).json({ success: false, message: validationError });
     await query('UPDATE site_settings SET key_value = ?, description = ? WHERE key_name = ?', [value, req.body.description ?? setting.description, req.params.key_name]);

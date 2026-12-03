@@ -4,16 +4,11 @@ import jwt from 'jsonwebtoken';
 import { body, validationResult } from 'express-validator';
 import { queryOne, query } from '../config/db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import rateLimit from 'express-rate-limit';
 import { logAdminActivity } from '../services/activityLog.js';
+import { createLoginLimiter } from '../middleware/rateLimits.js';
 
 const router = Router();
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+const loginLimiter = createLoginLimiter();
 
 router.post('/login', loginLimiter, [
   body('email').isEmail().normalizeEmail(),

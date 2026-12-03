@@ -108,7 +108,7 @@ Example:
   "business": {
     "name": "JAY GURUDEV ELECTRIICALS",
     "phone": "+91 99744 91814",
-    "phoneDigits": "919974491814",
+    "phoneDigits": "917359119591",
     "email": "jaygurudevelectricals@gmail.com",
     "address": "Guruttech House, Deep Glass & Hardware wali gali, opp. Jilla Panchayat, Dhundhiyawadi, Palanpur, Gujarat 385001",
     "hours": "Monday – Saturday · 8:00 AM – 8:00 PM · Sunday: CLOSED",
@@ -121,7 +121,7 @@ Example:
   "settings": {
     "name": "JAY GURUDEV ELECTRIICALS",
     "phone": "+91 99744 91814",
-    "phoneDigits": "919974491814",
+    "phoneDigits": "917359119591",
     "email": "jaygurudevelectricals@gmail.com",
     "address": "Guruttech House, Deep Glass & Hardware wali gali, opp. Jilla Panchayat, Dhundhiyawadi, Palanpur, Gujarat 385001",
     "hours": "Monday – Saturday · 8:00 AM – 8:00 PM · Sunday: CLOSED",

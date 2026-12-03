@@ -3,15 +3,10 @@ import { body, validationResult } from 'express-validator';
 import pool, { query, queryOne } from '../config/db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { logAdminActivity } from '../services/activityLog.js';
-import rateLimit from 'express-rate-limit';
+import { createEnquiryLimiter } from '../middleware/rateLimits.js';
 
 const router = Router();
-const enquiryLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+const enquiryLimiter = createEnquiryLimiter();
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {

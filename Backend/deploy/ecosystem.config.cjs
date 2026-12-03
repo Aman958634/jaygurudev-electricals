@@ -17,6 +17,10 @@ module.exports = {
       NODE_ENV: 'production',
       BIND_HOST: '127.0.0.1',
       TRUST_PROXY_HOPS: '1',
+      PUBLIC_READ_RATE_LIMIT_WINDOW_MS: '900000',
+      PUBLIC_READ_RATE_LIMIT_MAX: '900',
+      PUBLIC_MUTATION_RATE_LIMIT_WINDOW_MS: '900000',
+      PUBLIC_MUTATION_RATE_LIMIT_MAX: '30',
     },
   }],
 };

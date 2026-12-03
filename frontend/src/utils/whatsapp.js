@@ -1,9 +1,10 @@
 import { BUSINESS } from "./constants.js";
+import { phoneDigits } from "./businessSettings.js";
 import { getProductCardSpecifications } from "./productPresentation.js";
 
 export function getWhatsAppUrl(message, business = BUSINESS) {
   const text = message || `Hello ${business.name}, I would like to know more.`;
-  return `https://wa.me/${business.phoneDigits}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${phoneDigits(business.phoneDigits || business.phone, BUSINESS.phoneDigits)}?text=${encodeURIComponent(text)}`;
 }
 
 export function getRetailEnquiryMessage(business = BUSINESS) {

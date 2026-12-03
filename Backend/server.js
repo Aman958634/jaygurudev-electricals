@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,6 +20,7 @@ import statisticsRoutes from './routes/statistics.js';
 import productImportRoutes from './routes/productImport.js';
 import errorHandler from './middleware/errorHandler.js';
 import { identifyAuthenticatedAdmin } from './middleware/auth.js';
+import { publicMutationLimiter, publicReadLimiter } from './middleware/rateLimits.js';
 import { backendBindHost, trustProxyHops } from './utils/networkSecurity.js';
 import { startGoogleReviewsSync } from './services/googleReviewsSync.js';
 
@@ -52,17 +52,10 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(uploadsDir, { fallthrough: false, maxAge: '1d' }));
 
-const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 200,
-  standardHeaders: true,
-  legacyHeaders: false,
-  // req.admin is set only by a verified JWT plus active-admin database lookup.
-  // Invalid, expired, absent, or spoofed bearer tokens remain public-limited.
-  skip: (req) => Boolean(req.admin),
-  message: { success: false, message: 'Too many requests. Please try again later.' },
-});
-app.use('/api', identifyAuthenticatedAdmin, apiLimiter);
+// Resolve an administrator before rate limiting so only an active database-backed
+// JWT bypasses public limits. Public catalogue reads and sensitive writes use
+// separate budgets; a normal homepage no longer competes with login/enquiries.
+app.use('/api', identifyAuthenticatedAdmin, publicReadLimiter, publicMutationLimiter);
 
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'Jay GuruDev backend is running.' });

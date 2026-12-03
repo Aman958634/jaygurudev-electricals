@@ -37,7 +37,7 @@ export default function ProductDetails() {
     setSelectedImageIndex(0);
     setImageFailed(false);
     setSelectedPole("");
-    apiRequest(`/products/${encodeURIComponent(id)}`, { signal: controller.signal, cache: "no-store" })
+    apiRequest(`/products/${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((response) => {
         setProduct(response.data);
         const poleOptions = getPoleConfigurations(response.data);
@@ -70,7 +70,7 @@ export default function ProductDetails() {
     const controller = new AbortController();
     const params = new URLSearchParams({ [filterName]: filterValue, limit: "8", sort: "newest" });
     setRelatedError("");
-    apiRequest(`/products?${params}`, { signal: controller.signal, cache: "no-store" })
+    apiRequest(`/products?${params}`, { signal: controller.signal })
       .then((response) => {
         setRelatedProducts((response.data || [])
           .filter((item) => String(item.id) !== String(product.id))

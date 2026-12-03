@@ -2889,6 +2889,8 @@ body { font-size: var(--text-base); line-height: var(--line-height-normal); }
 .public-site .hero-actions .button-primary:hover { background: #FFD64D; border-color: #FFD64D; color: #073D2A; }
 .public-site .hero-actions .button-whatsapp { background: var(--whatsapp-green); border-color: var(--whatsapp-green); }
 .public-site .hero-actions .button-whatsapp:hover { background: #0D743C; border-color: #0D743C; }
+.public-site .hero-actions .button-whatsapp,
+.public-site .hero-actions .button-whatsapp .whatsapp-icon { color: #FFFFFF; }
 .public-site .hero-actions .button-light { background: #fff; border-color: #fff; color: var(--forest-green); }
 .public-site .hero-actions .button-light:hover { background: #F7F3E8; }
 .public-site .hero-stat strong { color: #fff; }
@@ -2944,6 +2946,8 @@ body { font-size: var(--text-base); line-height: var(--line-height-normal); }
 .public-site .footer-contact svg.whatsapp-icon { background: transparent; color: #25D366; }
 .public-site .floating-whatsapp { background: var(--whatsapp-green); color: #fff; }
 .public-site .floating-whatsapp { border-color: rgba(255, 255, 255, .82); }
+.public-site :is(.button-whatsapp, .floating-whatsapp, .feedback-action--whatsapp, .contact-whatsapp) .whatsapp-icon { color: #FFFFFF; }
+.public-site :is(.button-whatsapp, .floating-whatsapp, .feedback-action--whatsapp, .contact-whatsapp):is(:hover, :focus-visible, :active) { color: #FFFFFF; }
 
 @media (max-width: 640px) {
   .public-site { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }

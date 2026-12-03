@@ -16,7 +16,6 @@ export default function Footer() {
     { key: "socialInstagram", label: "Instagram", Icon: Instagram },
     { key: "socialYouTube", label: "YouTube", Icon: Youtube },
     { key: "socialLinkedIn", label: "LinkedIn", Icon: Linkedin },
-    { key: "socialWhatsApp", label: "WhatsApp", Icon: WhatsAppIcon },
   ].flatMap(({ key, label, Icon }) => {
     try {
       const url = new URL(business[key]);
@@ -25,6 +24,7 @@ export default function Footer() {
       return [];
     }
   });
+  socialLinks.push({ label: "WhatsApp", Icon: WhatsAppIcon, url: getWhatsAppUrl(undefined, business) });
   return (
     <footer className="site-footer">
       <div className="container footer-grid">

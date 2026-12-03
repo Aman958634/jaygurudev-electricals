@@ -37,6 +37,7 @@ test("keeps every multi-item quantity in the encoded configured WhatsApp link", 
   assert.match(message, /1\. Polycab FR Wire - 1\.5 Sqmm - Quantity: 50/);
   assert.match(message, /2\. Altech MCB \/ DB - Details to confirm - Quantity: 8/);
   assert.match(message, /Please share your best dealer quotation\./);
+  assert.equal(url.pathname, "/917359119591");
 });
 
 test("normalizes the legacy schedule to Sunday closed and corrects legacy brand copy", () => {

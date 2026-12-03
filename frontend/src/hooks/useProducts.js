@@ -13,31 +13,37 @@ export function useProducts({
 } = {}) {
   const [resource, setResource] = useState({ products: [], pagination: null, loading: true, error: null });
   const [retryKey, setRetryKey] = useState(0);
+  const normalizedSearch = search.trim();
+  const [debouncedSearch, setDebouncedSearch] = useState(normalizedSearch);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(normalizedSearch), 250);
+    return () => window.clearTimeout(timer);
+  }, [normalizedSearch]);
   const query = useMemo(() => {
     const params = new URLSearchParams({
       page: String(allProducts ? 1 : page),
       limit: String(allProducts ? 100 : limit),
       sort,
     });
-    if (search.trim()) params.set("search", search.trim());
+    if (debouncedSearch) params.set("search", debouncedSearch);
     if (category && category !== "All categories") params.set("category", category);
     if (brand && brand !== "All brands") params.set("brand", brand);
     if (featured && !allProducts) params.set("featured", "true");
     return params.toString();
-  }, [search, category, brand, page, limit, sort, featured, allProducts]);
+  }, [debouncedSearch, category, brand, page, limit, sort, featured, allProducts]);
 
   useEffect(() => {
     const controller = new AbortController();
     setResource((current) => ({ ...current, loading: true, error: null }));
     const loadProducts = async () => {
-      const response = await apiRequest(`/products?${query}`, { signal: controller.signal, cache: "no-store" });
+      const response = await apiRequest(`/products?${query}`, { signal: controller.signal });
       let products = response.data || [];
 
       if (allProducts && response.pagination?.totalPages > 1) {
         const pageQueries = Array.from({ length: response.pagination.totalPages - 1 }, (_, index) => {
           const params = new URLSearchParams(query);
           params.set("page", String(index + 2));
-          return apiRequest(`/products?${params}`, { signal: controller.signal, cache: "no-store" });
+          return apiRequest(`/products?${params}`, { signal: controller.signal });
         });
         const remainingPages = await Promise.all(pageQueries);
         products = products.concat(...remainingPages.map((pageResponse) => pageResponse.data || []));
