@@ -2109,6 +2109,95 @@ body { font-size: var(--text-base); line-height: var(--line-height-normal); }
   object-position: center;
 }
 
+/* Homepage only: a contained visual simulation replaces the former static
+   right-side image without changing the About copy or section grid. */
+.about-visual--smart { background: transparent; }
+.smart-home-experience { position: relative; width: 100%; height: 100%; min-height: inherit; overflow: hidden; border: 1px solid rgba(7, 61, 42, .17); border-radius: inherit; background: #073D2A; box-shadow: 0 16px 38px rgba(7, 61, 42, .14); color: #fff; }
+.smart-room-canvas { position: absolute; inset: 0 0 0; overflow: hidden; background: #17372d; }
+.smart-room-base { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transition: filter .45s ease, transform .45s ease; }
+.smart-room--bedroom .smart-room-base { object-position: center; }
+.smart-room-night, .smart-main-light, .smart-led-strip, .smart-tv-screen, .smart-ac-unit, .smart-ac-air { position: absolute; pointer-events: none; }
+.smart-room-night { inset: 0; background: rgba(1, 15, 10, .67); opacity: 0; transition: opacity .45s ease; }
+.smart-room-canvas.is-main-off .smart-room-night { opacity: 1; }
+.smart-main-light { inset: 0; background: radial-gradient(ellipse 42% 52% at 50% 8%, rgba(255, 226, 143, .72), rgba(255, 196, 77, .18) 36%, transparent 72%); opacity: 0; mix-blend-mode: screen; transition: opacity .35s ease; }
+.smart-room-canvas.is-main-on .smart-main-light { opacity: 1; }
+.smart-led-strip { top: 8%; right: 8%; left: 8%; height: 3px; border-radius: 999px; background: #FFC928; box-shadow: 0 0 0 transparent, 0 0 0 transparent; opacity: 0; transition: opacity .3s ease, box-shadow .3s ease; }
+.smart-room--bedroom .smart-led-strip { top: 11%; right: 14%; left: 14%; }
+.smart-room-canvas.is-strip-on .smart-led-strip { opacity: .95; box-shadow: 0 0 14px 4px rgba(255, 201, 40, .8), 0 0 48px 17px rgba(255, 201, 40, .28); }
+.smart-tv-screen { top: 27%; left: 9%; width: 25%; aspect-ratio: 16 / 9; overflow: hidden; border: 3px solid #182D25; border-radius: 2px; background: #08110d; box-shadow: 0 7px 14px rgba(0, 0, 0, .34); transition: background .35s ease, box-shadow .35s ease; }
+.smart-room--bedroom .smart-tv-screen { top: 31%; left: 4%; width: 17%; }
+.smart-tv-screen::before, .smart-tv-screen::after, .smart-tv-screen span, .smart-tv-screen i, .smart-tv-screen b { position: absolute; display: block; content: ""; opacity: 0; transition: opacity .35s ease; }
+.smart-room-canvas.is-tv-on .smart-tv-screen { background: linear-gradient(130deg, #0B5036, #173B5D 54%, #FFC928); box-shadow: 0 0 20px rgba(255, 201, 40, .4), 0 7px 14px rgba(0, 0, 0, .34); }
+.smart-room-canvas.is-tv-on .smart-tv-screen::before { inset: 18% 15%; border: 1px solid rgba(255,255,255,.75); opacity: .8; }
+.smart-room-canvas.is-tv-on .smart-tv-screen::after { top: 31%; left: 25%; width: 32%; height: 2px; background: #fff; opacity: .95; }
+.smart-room-canvas.is-tv-on .smart-tv-screen span { top: 49%; left: 25%; width: 48%; height: 2px; background: rgba(255,255,255,.8); opacity: .8; }
+.smart-room-canvas.is-tv-on .smart-tv-screen i { top: 65%; left: 25%; width: 25%; height: 2px; background: #FFC928; opacity: 1; }
+.smart-ac-unit { top: 14%; right: 7%; width: 19%; height: 8%; border-radius: 4px 4px 9px 9px; background: linear-gradient(180deg, #fff, #DDE7E4); box-shadow: 0 6px 10px rgba(0,0,0,.18); opacity: .62; }
+.smart-room--bedroom .smart-ac-unit { top: 13%; right: 3%; width: 14%; height: 7%; opacity: .3; }
+.smart-ac-unit::after { position: absolute; right: 8%; bottom: 16%; left: 8%; height: 2px; background: #8AA39B; content: ""; }
+.smart-ac-air { top: 22%; right: 8%; width: 23%; height: 24%; opacity: 0; transition: opacity .3s ease; }
+.smart-room--bedroom .smart-ac-air { top: 20%; right: 2%; width: 20%; }
+.smart-ac-air i { position: absolute; right: 0; width: 100%; height: 20%; border-top: 1px solid rgba(199, 245, 255, .95); border-radius: 50%; animation: smart-air 1.8s ease-in-out infinite; }
+.smart-ac-air i:nth-child(2) { top: 25%; animation-delay: .28s; }
+.smart-ac-air i:nth-child(3) { top: 50%; animation-delay: .56s; }
+.smart-room-canvas.is-ac-on .smart-ac-air { opacity: 1; }
+.smart-room-badge { position: absolute; top: 11px; left: 11px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border: 1px solid rgba(255,255,255,.48); border-radius: 999px; background: rgba(7, 61, 42, .78); color: #fff; font-size: 10px; font-weight: 800; backdrop-filter: blur(6px); }
+.smart-room-status { position: absolute; top: 11px; right: 11px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 54%; }
+.smart-room-status span { padding: 4px 6px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(7, 34, 25, .72); color: rgba(255,255,255,.72); font-size: 8px; font-weight: 800; }
+.smart-room-status span.is-on { border-color: rgba(255,201,40,.8); background: rgba(255,201,40,.92); color: #073D2A; }
+.smart-control-board { position: absolute; right: 10px; bottom: 10px; left: 10px; z-index: 3; padding: 9px; border: 1px solid rgba(255,255,255,.31); border-radius: 10px; background: rgba(5, 47, 33, .88); box-shadow: 0 10px 22px rgba(0,0,0,.24); backdrop-filter: blur(12px); }
+.smart-control-topline { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 7px; color: #FFC928; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.smart-control-topline > span { display: inline-flex; align-items: center; gap: 4px; }
+.smart-room-tabs { display: inline-flex; overflow: hidden; border: 1px solid rgba(255,255,255,.25); border-radius: 7px; }
+.smart-room-tabs button, .smart-all-actions button { border: 0; cursor: pointer; font: inherit; }
+.smart-room-tabs button { display: inline-flex; align-items: center; gap: 3px; padding: 5px 7px; background: transparent; color: #fff; font-size: 9px; font-weight: 800; }
+.smart-room-tabs button.is-selected { background: #FFC928; color: #073D2A; }
+.smart-switches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.smart-switch { display: grid; min-width: 0; justify-items: center; gap: 2px; padding: 5px 2px; border: 1px solid rgba(255,255,255,.22); border-radius: 7px; background: rgba(255,255,255,.08); color: #F7F3E8; cursor: pointer; font: inherit; transition: background .2s ease, color .2s ease, transform .2s ease; }
+.smart-switch:hover, .smart-switch:focus-visible { border-color: #FFC928; transform: translateY(-1px); outline: none; }
+.smart-switch.is-on { border-color: #FFC928; background: #FFC928; color: #073D2A; }
+.smart-switch span { overflow: hidden; max-width: 100%; font-size: 8px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.smart-switch b { font-size: 7px; text-transform: uppercase; }
+.smart-fan-speed { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; margin-top: 7px; color: #fff; font-size: 9px; }
+.smart-fan-speed > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.smart-fan-speed input { width: 100%; accent-color: #FFC928; cursor: pointer; }
+.smart-fan-speed > div { display: flex; gap: 2px; }
+.smart-fan-speed i { width: 4px; height: 10px; border-radius: 4px; background: rgba(255,255,255,.28); }
+.smart-fan-speed i.is-active { background: #FFC928; }
+.smart-all-actions { display: flex; justify-content: flex-end; gap: 5px; margin-top: 6px; }
+.smart-all-actions button { padding: 5px 8px; border-radius: 6px; background: #FFC928; color: #073D2A; font-size: 9px; font-weight: 800; }
+.smart-all-actions button + button { border: 1px solid rgba(255,255,255,.45); background: transparent; color: #fff; }
+@keyframes smart-air { 50% { transform: translateX(-8px); opacity: .32; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .smart-room-base, .smart-room-night, .smart-main-light, .smart-led-strip,
+  .smart-tv-screen, .smart-ac-air, .smart-switch { transition: none; }
+  .smart-ac-air i { animation: none; }
+}
+
+@media (max-width: 900px) {
+  .smart-home-experience { min-height: 340px; }
+}
+@media (max-width: 640px) {
+  .smart-home-experience { min-height: 0; }
+  .smart-control-board { right: 7px; bottom: 7px; left: 7px; padding: 7px; }
+  .smart-control-topline { margin-bottom: 5px; font-size: 8px; }
+  .smart-control-topline > span { display: none; }
+  .smart-room-tabs button { padding: 4px 6px; font-size: 8px; }
+  .smart-switches { gap: 3px; }
+  .smart-switch { min-height: 38px; padding: 4px 1px; }
+  .smart-switch svg { width: 13px; height: 13px; }
+  .smart-switch span { font-size: 7px; }
+  .smart-switch b { font-size: 6px; }
+  .smart-fan-speed { gap: 4px; margin-top: 5px; font-size: 8px; }
+  .smart-fan-speed i { width: 3px; height: 8px; }
+  .smart-all-actions { margin-top: 4px; }
+  .smart-all-actions button { padding: 4px 7px; font-size: 8px; }
+  .smart-room-badge { top: 7px; left: 7px; padding: 4px 6px; font-size: 8px; }
+  .smart-room-status { top: 7px; right: 7px; gap: 2px; }
+  .smart-room-status span { padding: 3px 4px; font-size: 6px; }
+}
+
 @media (min-width: 901px) {
   .about-section:not(.about-page-section) .about-layout {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);

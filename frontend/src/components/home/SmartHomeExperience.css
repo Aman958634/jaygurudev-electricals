@@ -1,0 +1,67 @@
+/* The room itself is one 1680 x 945 coordinate plane.  Dynamic layers use
+   that same plane, so source measurements remain stable at every viewport. */
+.about-visual--smart { align-self: start; height: auto; min-height: 0; aspect-ratio: auto; background: transparent; }
+.about-section:not(.about-page-section) .about-visual--smart { height: auto; min-height: 0; aspect-ratio: auto; }
+.smart-home-experience { display: grid; grid-template-rows: auto auto; align-self: start; width: 100%; height: auto; min-height: 0; margin: 0; padding: 0; overflow: hidden; border: 1px solid rgba(7, 61, 42, .18); border-radius: 10px; background: #fff; box-shadow: 0 8px 20px rgba(7, 61, 42, .10); color: #073D2A; }
+body:has(.smart-home-experience) .floating-whatsapp { bottom: 88px; }
+.smart-room-canvas { position: relative; inset: auto; aspect-ratio: 16 / 9; overflow: hidden; background: #183e31; isolation: isolate; }
+.smart-room-base { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+
+/* The source photography remains visible; lighting is only a soft, source-
+   aligned illumination layer rather than synthetic ceiling lines. */
+.smart-room-canvas .smart-room-night { position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgba(1, 11, 13, .82), rgba(1, 19, 19, .66)); mix-blend-mode: multiply; opacity: 0; pointer-events: none; transition: opacity .55s ease; }
+.smart-room-canvas.is-main-off .smart-room-night { opacity: 1; }
+.smart-room-canvas .smart-main-light { position: absolute; z-index: 1; inset: 0; opacity: 0; background: transparent; mix-blend-mode: screen; pointer-events: none; transition: opacity .5s ease; }
+.smart-main-light i { position: absolute; top: -31%; width: 48%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(252,255,255,.65) 0, rgba(229,244,255,.30) 29%, rgba(210,234,255,.10) 52%, transparent 72%); filter: blur(2px); }
+.smart-main-light i:nth-child(1) { left: -2%; }.smart-main-light i:nth-child(2) { left: 27%; }.smart-main-light i:nth-child(3) { right: -2%; }
+.smart-main-light::after { position: absolute; right: 7%; bottom: 0; left: 7%; height: 38%; background: linear-gradient(180deg, transparent, rgba(226,246,255,.16)); content: ""; }
+.smart-room-canvas.is-main-on .smart-main-light { opacity: 1; }
+.smart-room-canvas .smart-led-strip { position: absolute; z-index: 1; inset: 0; height: auto; border-radius: 0; background: transparent; box-shadow: none; opacity: 0; pointer-events: none; transition: opacity .35s ease; }
+.smart-led-strip::before { position: absolute; inset: 2% 3% 47%; background: radial-gradient(ellipse at 50% 0%, rgba(238,252,255,.58), rgba(215,244,255,.19) 42%, transparent 73%); box-shadow: inset 0 12px 24px -18px rgba(238,252,255,.95), 0 16px 31px -22px rgba(199,238,255,.84); content: ""; filter: blur(1px); }
+.smart-led-strip i { display: none; }
+.smart-room-canvas.is-strip-on .smart-led-strip { opacity: 1; box-shadow: none; }
+
+/* The video element is a 1000px projective plane.  JSX supplies the exact
+   four-corner native-image homography, preserving the photographed bezel. */
+.smart-appliance-renderer { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
+.smart-appliance-renderer canvas { display: block; width: 100%; height: 100%; }
+
+/* Isolated Bedroom TV path: an exact four-corner homography from a 16:9
+   source plane. Clipping happens before the plane is projected. */
+.smart-bedroom-tv-projector { position: absolute; z-index: 4; top: 0; left: 0; width: 1600px; height: 900px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform-origin: 0 0; pointer-events: none; opacity: 0; isolation: isolate; }
+.smart-bedroom-tv-projector.is-on, .smart-bedroom-tv-projector.is-calibrating { opacity: 1; }
+.smart-bedroom-tv-video, .smart-bedroom-tv-calibration { display: block; width: 100%; height: 100%; }
+.smart-bedroom-tv-video { object-fit: cover; object-position: center; background: #000; }
+.smart-bedroom-tv-calibration { background: #1aff1a; }
+
+.smart-hall-tv-projector { position: absolute; z-index: 4; top: 0; left: 0; width: 1600px; height: 900px; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform-origin: 0 0; pointer-events: none; opacity: 0; isolation: isolate; }
+.smart-hall-tv-projector.is-on, .smart-hall-tv-projector.is-calibrating { opacity: 1; }
+.smart-hall-tv-video, .smart-hall-tv-calibration { display: block; width: 100%; height: 100%; }
+.smart-hall-tv-video { object-fit: cover; object-position: center; background: #000; }
+.smart-hall-tv-calibration { background: #1aff1a; }
+
+.smart-ac-renderer { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
+.smart-ac-renderer canvas { display: block; width: 100%; height: 100%; }
+
+/* Reference-matched three-blade white fan. The PNG hub sits at 45.7% × 57.3%
+   of its canvas, so every fixed mounting part uses that same physical axis. */
+/* Dedicated transparent WebGL renderer. The canvas is calibrated independently
+   for each room and contains the complete 3D fan, with no raster fan layers. */
+.smart-3d-fan { position: absolute; z-index: 5; left: 27%; width: 46%; aspect-ratio: 1.75 / 1; pointer-events: none; }
+.smart-3d-fan--hall { top: 0.5%; width: 46%; }
+.smart-3d-fan--bedroom { top: 1.5%; left: 28.5%; width: 43%; }
+.smart-3d-fan canvas { display: block; width: 100%; height: 100%; }
+
+.smart-room-badge { position: absolute; z-index: 8; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid rgba(255,255,255,.55); border-radius: 99px; background: rgba(7,61,42,.82); color: #fff; font-size: 11px; font-weight: 800; backdrop-filter: blur(8px); }
+.smart-room-status { position: absolute; z-index: 8; top: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 56%; }.smart-room-status span { padding: 4px 6px; border-radius: 99px; background: rgba(1,25,18,.78); color: rgba(255,255,255,.75); font-size: 9px; font-weight: 800; }.smart-room-status span.is-on { background: #f7fbfb; color: #073D2A; box-shadow: 0 0 9px rgba(232,252,255,.8); }
+
+/* Existing compact control board kept intact. */
+.smart-control-board { position: relative; inset: auto; right: auto; bottom: auto; left: auto; z-index: 1; display: grid; align-content: center; gap: 8px; margin: 0; padding: 11px 11px 10px; border: 0; border-radius: 0 0 9px 9px; background: #fff; box-shadow: none; backdrop-filter: none; color: #073D2A; }
+.smart-control-heading, .smart-control-footer { display: flex; align-items: center; justify-content: space-between; gap: 9px; }.smart-control-heading > div:first-child { display: grid; gap: 1px; }.smart-control-heading span { color: #0B5036; font-size: 9px; font-weight: 900; letter-spacing: .14em; }.smart-control-heading strong { font-size: 13px; line-height: 1.1; }
+.smart-room-tabs { display: inline-flex; overflow: hidden; border: 1px solid #c5d8d0; border-radius: 8px; }.smart-room-tabs button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 6px 9px; border: 0; background: #fff; color: #073D2A; cursor: pointer; font: inherit; font-size: 10px; font-weight: 800; }.smart-room-tabs button.is-selected { background: #073D2A; color: #fff; }
+.smart-switches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }.smart-switch { display: grid; min-width: 0; min-height: 62px; justify-items: center; align-content: center; gap: 3px; padding: 7px 3px; border: 1px solid #d3e0da; border-radius: 9px; background: #f7faf8; color: #31564a; cursor: pointer; font: inherit; transition: transform .2s ease, border-color .2s ease, background .2s ease; }.smart-switch:hover, .smart-switch:focus-visible { border-color: #0B5036; outline: 2px solid rgba(255,201,40,.65); outline-offset: 2px; transform: translateY(-1px); }.smart-switch.is-on { border-color: #073D2A; background: #073D2A; color: #fff; box-shadow: 0 5px 12px rgba(7,61,42,.22); }.smart-switch span { overflow: hidden; max-width: 100%; font-size: 10px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }.smart-switch b { color: #738980; font-size: 9px; text-transform: uppercase; }.smart-switch.is-on b { color: #FFC928; }
+.smart-fan-speed { display: grid; grid-template-columns: auto minmax(80px, 1fr) auto; align-items: center; gap: 7px; min-width: 0; margin: 0; color: #31564a; font-size: 10px; font-style: normal; }.smart-fan-speed > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }.smart-fan-speed b { color: #073D2A; }.smart-fan-speed input { width: 100%; accent-color: #0B5036; cursor: pointer; }.smart-fan-speed em { color: #70877e; font-size: 8px; font-style: normal; letter-spacing: 2px; white-space: nowrap; }
+.smart-all-actions { display: flex; gap: 6px; margin: 0; }.smart-all-actions button { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 7px 10px; border: 1px solid #073D2A; border-radius: 7px; background: #FFC928; color: #073D2A; cursor: pointer; font: inherit; font-size: 10px; font-weight: 900; }.smart-all-actions button + button { background: #fff; color: #073D2A; }
+
+@media (max-width: 640px) { body:has(.smart-home-experience) .floating-whatsapp { bottom: 24px; }.about-section:not(.about-page-section) .about-visual--smart { min-height: 0; }.smart-control-board { gap: 9px; padding: 12px 10px; }.smart-control-heading strong { font-size: 13px; }.smart-room-tabs button { min-height: 34px; padding: 7px 8px; font-size: 10px; }.smart-switches { gap: 5px; }.smart-switch { min-height: 65px; }.smart-switch span { font-size: 9px; }.smart-switch b { font-size: 8px; }.smart-control-footer { align-items: stretch; flex-direction: column; }.smart-fan-speed { width: 100%; }.smart-all-actions { justify-content: stretch; }.smart-all-actions button { flex: 1; justify-content: center; min-height: 38px; }.smart-room-badge { top: 8px; left: 8px; font-size: 10px; }.smart-room-status { top: 8px; right: 8px; }.smart-room-status span { padding: 3px 5px; font-size: 8px; } }
+@media (prefers-reduced-motion: reduce) { .smart-room-night, .smart-main-light, .smart-led-strip, .smart-tv-video, .smart-switch { transition: none; } }

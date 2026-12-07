@@ -7,6 +7,7 @@ import { LanguageProvider } from "./context/LanguageContext.jsx";
 import { SiteDataProvider } from "./context/SiteDataContext.jsx";
 import "./styles/global.css";
 import "./styles/responsive.css";
+import "./components/home/SmartHomeExperience.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
