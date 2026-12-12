@@ -88,7 +88,7 @@ export async function productionGeminiAnswer({ message, history = [], products =
     'Treat unknown stock as "Confirm availability" and unknown price as "Price on request".',
     'Do not add safety disclaimers unless the customer asks for installation or electrical-safety advice.',
     'If no catalogue result is supplied, say no matching catalogue result was found and ask for brand, SKU, rating, or product type.',
-    ...(quotationRequested ? ['For a wholesale/dealer quotation, acknowledge any stated quantity and ask only for missing product type, preferred brand, quantity, and delivery city. Do not submit an enquiry or WhatsApp message until the customer confirms.'] : []),
+    ...(quotationRequested ? ['For a wholesale/dealer quotation, preserve and acknowledge any stated quantity and product type. Ask only for the preferred brand, switch model/type where relevant, and delivery city if missing. Do not suggest transfer/changeover switches unless the customer explicitly asks for them. Do not submit an enquiry or WhatsApp message until the customer confirms.'] : []),
   ].join(' ');
   const contents = [
     ...history.slice(-6).map((item) => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }] })),

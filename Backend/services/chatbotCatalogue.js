@@ -49,7 +49,7 @@ const INTENT_DEFINITIONS = [
   },
   {
     key: 'fan',
-    phrases: ['ceiling fan', 'exhaust fan', 'pedestal fan', 'fan', 'fans', 'pankha', 'पंखा', 'पंखे', 'પંખો', 'પંખા'],
+    phrases: ['ceiling fan', 'exhaust fan', 'pedestal fan', 'fan', 'fans', 'pankha', 'pankhe', 'पंखा', 'पंखे', 'पंखों', 'પંખો', 'પંખા', 'પંખાની'],
     include: ['fan'],
     // Regulators and dimmers are fan accessories, not fans themselves.
     exclude: ['regulator', 'dimmer', 'controller', 'accessory', 'capacitor'],
@@ -126,6 +126,10 @@ export function deriveCatalogueIntent(value) {
   const terms = normalised.split(/[^\p{L}\p{N}]+/u)
     .filter((term) => term.length > 1 && !STOP_WORDS.has(term))
     .slice(0, 8);
+  const exclude = [...(primary?.exclude || [])];
+  if (primary?.key === 'switch' && !/\b(?:transfer|changeover|industrial)\b/i.test(normalised)) {
+    exclude.push('transfer switch', 'changeover');
+  }
   return {
     raw,
     normalised,
@@ -133,7 +137,7 @@ export function deriveCatalogueIntent(value) {
     dimension: dimensionMatch ? Number(dimensionMatch[1]) : null,
     type: primary?.key || null,
     include: primary?.include || [],
-    exclude: primary?.exclude || [],
+    exclude,
     terms,
     shouldSearch: Boolean(sku || primary || terms.some((term) => term.length >= 3)),
   };

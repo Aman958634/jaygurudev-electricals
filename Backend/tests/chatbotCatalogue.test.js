@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deriveCatalogueIntent, productMatchesCatalogueIntent, rankCatalogueProducts } from '../services/chatbotCatalogue.js';
+import { createChatbotCatalogue, deriveCatalogueIntent, productMatchesCatalogueIntent, rankCatalogueProducts } from '../services/chatbotCatalogue.js';
 
 const catalogue = [
   { id: 1, name: 'GreatWhite 6A Switch', sku: 'GW-SW-6A', brand: 'GreatWhite', category: 'Switches', stock_status: 'in_stock', image: '/uploads/switch.jpg' },
@@ -12,6 +12,7 @@ const catalogue = [
   { id: 9, name: 'Fan Regulator', sku: 'REG-5S', brand: 'Breeze', category: 'Accessories', stock_status: 'in_stock', image: '/uploads/regulator.jpg' },
   { id: 10, name: 'Fan Dimmer', sku: 'DIM-4S', brand: 'Breeze', category: 'Accessories', stock_status: 'in_stock', image: '/uploads/dimmer.jpg' },
   { id: 11, name: 'LED Indicator Switch', sku: 'LED-SW', brand: 'GreatWhite', category: 'Switches', stock_status: 'in_stock', image: '/uploads/indicator.jpg' },
+  { id: 12, name: 'Industrial Transfer Switch', sku: 'TRANSFER-63A', brand: 'Industrial', category: 'Switches', stock_status: 'in_stock', image: '/uploads/transfer.jpg' },
   { id: 2544, name: 'V-Guard INSIGHT-G Choco Gold Wood 1200 mm', sku: 'VG-INSIGHT-G', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard-insight.jpg' },
   { id: 2564, name: 'V-Guard VG-HUSHER BLDC Riband Blue Matte 1300 mm', sku: 'VG-HUSHER', brand: 'V-Guard', category: 'Fans', size: '1300 mm', stock_status: 'in_stock', image: '/uploads/vguard-husher.jpg' },
   { id: 2568, name: 'V-Guard ROMANZA ART BLDC Elegance Brown Matte Floral Art 1200 mm', sku: 'VG-ROMANZA', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard-romanza.jpg' },
@@ -75,6 +76,32 @@ test('1200mm fan dimensions match verified names/specifications across Hinglish 
   assert.deepEqual(hindi, hinglish);
 });
 
+test('Gujarati 1200 mm fan query reaches category-aware candidate retrieval and rejects regulators', async () => {
+  const calls = [];
+  const retriever = createChatbotCatalogue({
+    query: async (sql, params = []) => {
+      calls.push({ sql, params });
+      if (sql.includes('FROM brands')) return [{ id: 1, name: 'V-Guard' }];
+      if (sql.includes('FROM categories')) return [{ id: 9, name: 'Fans' }, { id: 10, name: 'Fan Regulators & Dimmers' }];
+      if (sql.includes('FROM products')) return [catalogue.find((product) => product.sku === 'VG-INSIGHT-G')];
+      if (sql.includes('FROM product_specifications')) return [{ product_id: 2544, name: 'Sweep', value: '1200 mm' }];
+      return [];
+    },
+  });
+  const found = await retriever.find('મારે 1200 mm નો પંખો જોઈએ છે.');
+  assert.deepEqual(found.map((product) => product.sku), ['VG-INSIGHT-G']);
+  const productQuery = calls.find((call) => call.sql.includes('FROM products'));
+  assert.match(productQuery.sql, /p\.category_id IN/u);
+  assert.ok(productQuery.params.includes(9));
+  assert.ok(!productQuery.params.includes(10));
+});
+
+test('regular wholesale switch request excludes unrelated industrial transfer switches', () => {
+  const found = results('I need a wholesale quotation for 100 switches');
+  assert.ok(found.some((product) => product.sku === 'GW-SW-6A'));
+  assert.ok(found.every((product) => !/transfer switch/i.test(product.name)));
+});
+
 test('Gujarati, Hindi, Roman Gujarati and Hinglish product wording map to the same product family', () => {
   assert.equal(deriveCatalogueIntent('મારે LED લાઇટ જોઈએ છે.').type, 'lighting');
   assert.equal(deriveCatalogueIntent('मुझे एमसीबी चाहिए').type, 'mcb');
@@ -84,6 +111,6 @@ test('Gujarati, Hindi, Roman Gujarati and Hinglish product wording map to the sa
 
 test('ordinary greetings do not trigger catalogue matching and no match remains empty', () => {
   assert.equal(deriveCatalogueIntent('Hello, how can you help?').shouldSearch, false);
-  assert.deepEqual(results('industrial transformer').map((product) => product.sku), []);
+  assert.deepEqual(results('solar inverter').map((product) => product.sku), []);
   assert.equal(productMatchesCatalogueIntent(catalogue[0], deriveCatalogueIntent('switch')), true);
 });

@@ -44,8 +44,11 @@ test('mocked Gemini quotation contract asks for missing delivery details without
         return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Please share delivery city.' }] } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
       },
     });
-    assert.match(requestBody.contents.at(-1).parts[0].text, /acknowledge any stated quantity/u);
-    assert.match(requestBody.contents.at(-1).parts[0].text, /Do not submit an enquiry or WhatsApp message/u);
+    const prompt = requestBody.contents.at(-1).parts[0].text;
+    assert.match(prompt, /preserve and acknowledge any stated quantity and product type/u);
+    assert.match(prompt, /Do not suggest transfer\/changeover switches/u);
+    assert.match(prompt, /Customer: I need a wholesale quotation for 100 switches/u);
+    assert.match(prompt, /Do not submit an enquiry or WhatsApp message/u);
   } finally {
     if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalKey;
