@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 await mkdir('D:/Projects/JayGuruDev/artifacts', { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+const testUrl = process.env.CHATBOT_TEST_URL || 'http://127.0.0.1:5173';
 const errors = [];
 let messageCalls = 0;
 page.on('pageerror', (error) => errors.push(error.message));
@@ -21,7 +22,7 @@ await page.route('**/api/chatbot/**', async (route) => {
   }
   return route.continue();
 });
-await page.goto('http://127.0.0.1:5173', { waitUntil: 'domcontentloaded' });
+await page.goto(testUrl, { waitUntil: 'domcontentloaded' });
 await page.getByLabel('Open Jay Gurudev AI Assistant').click();
 await page.getByLabel('Chat message').fill('Hello, aap meri kya help kar sakte ho?');
 await page.getByLabel('Chat message').press('Enter');

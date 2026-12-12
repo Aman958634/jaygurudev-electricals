@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Bot, LoaderCircle, MessageSquareText, Package, RotateCcw, Save, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { adminRequest } from './adminApi.js';
 import { resolveMediaUrl } from '../services/api.js';
+import { toSafeChatbotText } from '../components/chatbot/chatbotResponse.js';
 
 const quickQuestions = [
   'Show me GreatWhite switches.',
@@ -24,12 +25,17 @@ function previewErrorMessage(error) {
   return error?.message || 'The private AI preview is temporarily unavailable. Please retry.';
 }
 
+function availabilityLabel(status) {
+  return ({ in_stock: 'In stock', limited: 'Limited availability', out_of_stock: 'Out of stock' })[status] || 'Confirm availability';
+}
+
 function ProductPreviewCard({ product }) {
   const facts = [
     product.category && `Category: ${product.category}`,
     product.size && `Specification: ${product.size}`,
-    product.stock_status && `Availability: ${String(product.stock_status).replaceAll('_', ' ')}`,
+    `Availability: ${availabilityLabel(product.stock_status)}`,
     product.price_on_request ? 'Price on request' : product.price ? `Price: ₹${product.price}` : null,
+    !product.price && !product.price_on_request ? 'Price on request' : null,
     ...(Array.isArray(product.specifications) ? product.specifications.map((item) => item?.name && item?.value ? `${item.name}: ${item.value}` : null) : []),
   ].filter(Boolean);
 
@@ -109,7 +115,7 @@ export default function AdminChatbot({ token }) {
       const data = response?.data || {};
       setMessages((current) => [...current,
         { role: 'admin', content: prompt },
-        { role: 'assistant', content: data.answer || 'No response was returned.', products: Array.isArray(data.products) ? data.products : [], mode: data.mode, model: data.model },
+        { role: 'assistant', content: toSafeChatbotText(data.answer || 'No response was returned.'), products: Array.isArray(data.products) ? data.products : [], mode: data.mode, model: data.model },
       ]);
       setQuestion('');
     } catch (requestError) {
