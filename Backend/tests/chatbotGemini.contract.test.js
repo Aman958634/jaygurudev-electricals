@@ -45,10 +45,49 @@ test('mocked Gemini quotation contract asks for missing delivery details without
       },
     });
     const prompt = requestBody.contents.at(-1).parts[0].text;
-    assert.match(prompt, /preserve and acknowledge any stated quantity and product type/u);
+    assert.match(prompt, /requested quantity \(100\) and product type/u);
     assert.match(prompt, /Do not suggest transfer\/changeover switches/u);
     assert.match(prompt, /Customer: I need a wholesale quotation for 100 switches/u);
     assert.match(prompt, /Do not submit an enquiry or WhatsApp message/u);
+  } finally {
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
+  }
+});
+
+test('Gujarati bulk switch request preserves quantity and returns a localized grounded response', async () => {
+  const originalKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-key';
+  try {
+    const result = await productionGeminiAnswer({
+      message: '\u0AAE\u0ABE\u0AB0\u0AC7 \u0A97\u0ACD\u0AB0\u0AC7\u0A9F\u0AB5\u0ACD\u0AB9\u0ABE\u0A87\u0A9F\u0AA8\u0AC0 100 \u0AB8\u0ACD\u0AB5\u0AC0\u0A9A \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7. Copy',
+      products: [{ id: 1, name: 'GreatWhite 6A Switch', sku: 'GW-SW-6A', brand: 'GreatWhite', category: 'Switches' }],
+      language: 'gu', settings: { model: 'gemini-test' },
+      fetchImpl: async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Altech switch is available.' }] } }] }), { status: 200, headers: { 'content-type': 'application/json' } }),
+    });
+    assert.match(result.answer, /100/u);
+    assert.match(result.answer, /[\u0A80-\u0AFF]/u);
+    assert.match(result.answer, /GreatWhite/u);
+    assert.doesNotMatch(result.answer, /\u0AAA\u0AB8\u0A82\u0AA6\u0AC0\u0AA6\u0ABE \u0AAC\u0ACD\u0AB0\u0ABE\u0AA8\u0ACD\u0AA1/u);
+    assert.match(result.answer, /enquiry|WhatsApp/u);
+  } finally {
+    if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalKey;
+  }
+});
+
+test('a Gemini SKU outside the canonical candidate set is rejected even when its language is correct', async () => {
+  const originalKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-key';
+  try {
+    const result = await productionGeminiAnswer({
+      message: '\u0AAE\u0ABE\u0AB0\u0AC7 \u0A97\u0ACD\u0AB0\u0AC7\u0A9F\u0AB5\u0ACD\u0AB9\u0ABE\u0A87\u0A9F\u0AA8\u0AC0 100 \u0AB8\u0ACD\u0AB5\u0AC0\u0A9A \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7.',
+      products: [{ id: 1, name: 'GreatWhite 6A Switch', sku: 'GW-SW-6A', brand: 'GreatWhite', category: 'Switches' }],
+      language: 'gu', settings: { model: 'gemini-test' },
+      fetchImpl: async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '\u0A85\u0AB2\u0ACD\u0A9F\u0AC7\u0A95 ALT-9A \u0AB8\u0ACD\u0AB5\u0AC0\u0A9A \u0A89\u0AAA\u0AB2\u0AAC\u0ACD\u0AA7 \u0A9B\u0AC7.' }] } }] }), { status: 200, headers: { 'content-type': 'application/json' } }),
+    });
+    assert.doesNotMatch(result.answer, /ALT-9A/u);
+    assert.match(result.answer, /100/u);
   } finally {
     if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalKey;

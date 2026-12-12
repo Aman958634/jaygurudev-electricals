@@ -64,8 +64,16 @@ const INTENT_DEFINITIONS = [
 
 export function normaliseCatalogueText(value) {
   return String(value || '')
+    .normalize('NFC')
     .toLocaleLowerCase()
+    // Gujarati/Hindi inflections are mapped before intent and brand matching.
+    .replace(/\u0AAA\u0A82\u0A96(?:\u0ABE\u0AA8\u0AC0|\u0ABE\u0AA8\u0ACB|\u0ACB|\u0ABE)/gu, 'fan')
+    .replace(/\u092A\u0902\u0916(?:\u093E|\u0947|\u094B\u0902)?/gu, 'fan')
+    .replace(/\u0AB8\u0ACD\u0AB5(?:\u0AC0|\u0ABF)\u0A9A(?:\u0ACB|\u0ABE|\u0AC7)?/gu, 'switch')
+    .replace(/\u0938\u094D\u0935\u093F\u091A(?:\u094B\u0902|\u0947)?/gu, 'switch')
+    .replace(/\u0A97\u0ACD?\u0AB0\u0AC7\u0A9F\s*\u0AB5\u0ACD?\u0AB9\u0ABE\u0A87\u0A9F(?:\u0AA8\u0AC0)?/gu, 'greatwhite')
     .replace(/great\s*white/g, 'greatwhite')
+    .replace(/\bcopy\b/gu, ' ')
     .replace(/[\-_/.]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -118,8 +126,12 @@ export function deriveCatalogueIntent(value) {
   const raw = String(value || '').trim().slice(0, 180);
   const normalised = normaliseCatalogueText(raw);
   const dimensionMatch = raw.match(/\b(\d{3,4})\s*(?:mm|m\.m\.|एमएम|મિમી)\b/iu);
+  // Gujarati/Hindi unit suffixes are not ASCII word characters. Keep this
+  // supplemental matcher so both `1200mm` and `1200 mm` remain equivalent.
+  const unicodeDimensionMatch = raw.match(/(\d{3,4})\s*(?:mm|m\.m\.|\u090F\u092E\u090F\u092E|\u0AAE\u0ABF\u0AAE\u0AC0)/iu);
+  const effectiveDimensionMatch = unicodeDimensionMatch || dimensionMatch;
   const extractedSku = extractSku(raw);
-  const sku = extractedSku && extractedSku !== `${dimensionMatch?.[1] || ''}MM` ? extractedSku : null;
+  const sku = extractedSku && extractedSku !== `${effectiveDimensionMatch?.[1] || ''}MM` ? extractedSku : null;
   const matches = INTENT_DEFINITIONS.filter((definition) => containsAny(normalised, definition.phrases));
   // "LED TV" must be considered a television search, never a lighting search.
   const primary = matches.find((definition) => definition.key === 'television') || matches[0] || null;
@@ -134,7 +146,7 @@ export function deriveCatalogueIntent(value) {
     raw,
     normalised,
     sku,
-    dimension: dimensionMatch ? Number(dimensionMatch[1]) : null,
+    dimension: effectiveDimensionMatch ? Number(effectiveDimensionMatch[1]) : null,
     type: primary?.key || null,
     include: primary?.include || [],
     exclude,

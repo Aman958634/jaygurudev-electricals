@@ -102,6 +102,41 @@ test('regular wholesale switch request excludes unrelated industrial transfer sw
   assert.ok(found.every((product) => !/transfer switch/i.test(product.name)));
 });
 
+test('Gujarati brand, fan and trailing Copy text reach the same bounded SQL candidate filters', async () => {
+  const guFan = '\u0AAE\u0ABE\u0AB0\u0AC7 1200 mm \u0AA8\u0ACB \u0AAA\u0A82\u0A96\u0ACB \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7.';
+  const guGreatWhite = '\u0AAE\u0ABE\u0AB0\u0AC7 \u0A97\u0ACD\u0AB0\u0AC7\u0A9F\u0AB5\u0ACD\u0AB9\u0ABE\u0A87\u0A9F\u0AA8\u0AC0 100 \u0AB8\u0ACD\u0AB5\u0AC0\u0A9A \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7. Copy';
+  const calls = [];
+  const query = async (sql, params = []) => {
+    calls.push({ sql, params });
+    if (sql.includes('FROM brands')) return [{ id: 1, name: 'GreatWhite' }];
+    if (sql.includes('FROM categories')) return [{ id: 9, name: 'Fans' }, { id: 10, name: 'Switches' }, { id: 11, name: 'Fan Regulators' }];
+    if (sql.includes('FROM products')) return params.includes(9)
+      ? [catalogue.find((product) => product.sku === 'VG-INSIGHT-G')]
+      : [catalogue.find((product) => product.sku === 'GW-SW-6A')];
+    if (sql.includes('FROM product_specifications')) return [];
+    return [];
+  };
+  const retriever = createChatbotCatalogue({ query });
+  const fanResults = await retriever.find(guFan);
+  const switchResults = await retriever.find(guGreatWhite);
+  assert.deepEqual(fanResults.map((product) => product.sku), ['VG-INSIGHT-G']);
+  assert.deepEqual(switchResults.map((product) => product.sku), ['GW-SW-6A']);
+  assert.equal(deriveCatalogueIntent(guGreatWhite).normalised.includes('greatwhite'), true);
+  assert.equal(deriveCatalogueIntent(guGreatWhite).normalised.includes('copy'), false);
+  const switchQuery = calls.filter((call) => call.sql.includes('FROM products')).at(-1);
+  assert.match(switchQuery.sql, /p\.brand_id IN \(\?\)/u);
+  assert.ok(switchQuery.params.includes(1));
+});
+
+test('Gujarati inflections and copied suffixes survive the complete dimension, brand, category and ranking pipeline', async () => {
+  const question = '\u0AAE\u0ABE\u0AB0\u0AC7 1200mm \u0AA8\u0ACB \u0AAA\u0A82\u0A96\u0ABE\u0AA8\u0AC0 \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7. Copy';
+  const intent = deriveCatalogueIntent(question);
+  assert.equal(intent.type, 'fan');
+  assert.equal(intent.dimension, 1200);
+  assert.equal(intent.normalised.includes('copy'), false);
+  assert.deepEqual(rankCatalogueProducts(catalogue, intent).map((product) => product.sku), ['FAN-1200', 'VG-AIRWIZ', 'VG-INSIGHT-G', 'VG-ROMANZA']);
+});
+
 test('Gujarati, Hindi, Roman Gujarati and Hinglish product wording map to the same product family', () => {
   assert.equal(deriveCatalogueIntent('મારે LED લાઇટ જોઈએ છે.').type, 'lighting');
   assert.equal(deriveCatalogueIntent('मुझे एमसीबी चाहिए').type, 'mcb');

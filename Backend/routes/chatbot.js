@@ -10,18 +10,24 @@ const catalogue = createChatbotCatalogue({ query });
 const hash = (value) => crypto.createHash('sha256').update(String(value || '')).digest('hex');
 const token = () => crypto.randomBytes(32).toString('hex');
 const limit = (value, fallback, max) => Math.max(1, Math.min(max, Number(value) || fallback));
-const languageFor = (text, preferred) => preferred || (/[઀-૿]/.test(text) ? 'gu' : /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
-const fallback = { en: 'I found matching catalogue results below. For electrical compatibility, please confirm ratings with a qualified electrician or our showroom.', hi: 'नीचे मिलते-जुलते उत्पाद हैं। विद्युत अनुकूलता के लिए योग्य इलेक्ट्रीशियन या हमारे शोरूम से रेटिंग की पुष्टि करें।', gu: 'નીચે મેળ ખાતા કેટલોગ ઉત્પાદનો છે. ઇલેક્ટ્રિકલ સુસંગતતા માટે લાયક ઇલેક્ટ્રિશિયન અથવા શોરૂમ સાથે રેટિંગની પુષ્ટિ કરો.' };
+const languageFor = (text, preferred) => {
+  const value = String(text || '');
+  if (/[\u0A80-\u0AFF]/u.test(value)) return 'gu';
+  if (/[\u0900-\u097F]/u.test(value)) return 'hi';
+  return preferred || 'en';
+};const fallback = { en: 'I found matching catalogue results below. For electrical compatibility, please confirm ratings with a qualified electrician or our showroom.', hi: 'à¤¨à¥€à¤šà¥‡ à¤®à¤¿à¤²à¤¤à¥‡-à¤œà¥à¤²à¤¤à¥‡ à¤‰à¤¤à¥à¤ªà¤¾à¤¦ à¤¹à¥ˆà¤‚à¥¤ à¤µà¤¿à¤¦à¥à¤¯à¥à¤¤ à¤…à¤¨à¥à¤•à¥‚à¤²à¤¤à¤¾ à¤•à¥‡ à¤²à¤¿à¤ à¤¯à¥‹à¤—à¥à¤¯ à¤‡à¤²à¥‡à¤•à¥à¤Ÿà¥à¤°à¥€à¤¶à¤¿à¤¯à¤¨ à¤¯à¤¾ à¤¹à¤®à¤¾à¤°à¥‡ à¤¶à¥‹à¤°à¥‚à¤® à¤¸à¥‡ à¤°à¥‡à¤Ÿà¤¿à¤‚à¤— à¤•à¥€ à¤ªà¥à¤·à¥à¤Ÿà¤¿ à¤•à¤°à¥‡à¤‚à¥¤', gu: 'àª¨à«€àªšà«‡ àª®à«‡àª³ àª–àª¾àª¤àª¾ àª•à«‡àªŸàª²à«‹àª— àª‰àª¤à«àªªàª¾àª¦àª¨à«‹ àª›à«‡. àª‡àª²à«‡àª•à«àªŸà«àª°àª¿àª•àª² àª¸à«àª¸àª‚àª—àª¤àª¤àª¾ àª®àª¾àªŸà«‡ àª²àª¾àª¯àª• àª‡àª²à«‡àª•à«àªŸà«àª°àª¿àª¶àª¿àª¯àª¨ àª…àª¥àªµàª¾ àª¶à«‹àª°à«‚àª® àª¸àª¾àª¥à«‡ àª°à«‡àªŸàª¿àª‚àª—àª¨à«€ àªªà«àª·à«àªŸàª¿ àª•àª°à«‹.' };
 // Keep deterministic fallbacks concise; a customer receives safety guidance only
 // when the question or verified product context actually calls for it.
 fallback.en = 'Here are the matching catalogue products.';
-fallback.hi = 'यहाँ मिलते-जुलते कैटलॉग उत्पाद हैं।';
-fallback.gu = 'અહીં મેળ ખાતા કેટલોગ પ્રોડક્ટ્સ છે.';
+fallback.hi = 'à¤¯à¤¹à¤¾à¤ à¤®à¤¿à¤²à¤¤à¥‡-à¤œà¥à¤²à¤¤à¥‡ à¤•à¥ˆà¤Ÿà¤²à¥‰à¤— à¤‰à¤¤à¥à¤ªà¤¾à¤¦ à¤¹à¥ˆà¤‚à¥¤';
+fallback.gu = 'àª…àª¹à«€àª‚ àª®à«‡àª³ àª–àª¾àª¤àª¾ àª•à«‡àªŸàª²à«‹àª— àªªà«àª°à«‹àª¡àª•à«àªŸà«àª¸ àª›à«‡.';
+fallback.hi = '\u092E\u093F\u0932\u0924\u0947-\u091C\u0941\u0932\u0924\u0947 \u0915\u0948\u091F\u0932\u0949\u0917 \u0909\u0924\u094D\u092A\u093E\u0926 \u0928\u0940\u091A\u0947 \u0939\u0948\u0902\u0964';
+fallback.gu = '\u0AAE\u0AC7\u0AB3 \u0A96\u0ABE\u0AA4\u0ABE \u0AAA\u0ACD\u0AB0\u0ACB\u0AA1\u0A95\u0ACD\u0A9F\u0ACD\u0AB8 \u0AA8\u0AC0\u0A9A\u0AC7 \u0A9B\u0AC7.';
 
 async function settings(){ return (await queryOne('SELECT * FROM ai_chatbot_settings WHERE id=1')) || { enabled: 0, display_name: 'Jay Gurudev AI Assistant', default_language:'en', provider:'gemini', daily_limit:200, monthly_limit:3000, max_output_tokens:600 }; }
 function authorized(req, session){ return session && crypto.timingSafeEqual(Buffer.from(session.access_token), Buffer.from(String(req.headers['x-chat-session-token'] || 'x'.repeat(64)))); }
 function normaliseSearch(value){ return String(value||'').toLocaleLowerCase().replace(/great\s*white/g,'greatwhite').replace(/[\-_/.]+/g,' ').replace(/\s+/g,' ').trim(); }
-function searchTerms(value){ const text=normaliseSearch(value).replace(/\b(switches|switch|स्विच|स्विचेस|સ્વિચો?|switcho?)\b/gu,' switch ').replace(/\b(wires?|wire|तार|वायर|વાયર|તાર)\b/gu,' wire ').replace(/\b(lights?|led|लाइट|लाइट्स|લાઇટ)\b/gu,' light ').replace(/\b(fans?|पंखा|पंखे|પંખો)\b/gu,' fan ').replace(/\b(mcbs?|एमसीबी|એમસીબી)\b/gu,' mcb '); return [...new Set(text.split(/[^\p{L}\p{N}]+/u).filter(part=>part.length>1))].slice(0,10); }
+function searchTerms(value){ const text=normaliseSearch(value).replace(/\b(switches|switch|à¤¸à¥à¤µà¤¿à¤š|à¤¸à¥à¤µà¤¿à¤šà¥‡à¤¸|àª¸à«àªµàª¿àªšà«‹?|switcho?)\b/gu,' switch ').replace(/\b(wires?|wire|à¤¤à¤¾à¤°|à¤µà¤¾à¤¯à¤°|àªµàª¾àª¯àª°|àª¤àª¾àª°)\b/gu,' wire ').replace(/\b(lights?|led|à¤²à¤¾à¤‡à¤Ÿ|à¤²à¤¾à¤‡à¤Ÿà¥à¤¸|àª²àª¾àª‡àªŸ)\b/gu,' light ').replace(/\b(fans?|à¤ªà¤‚à¤–à¤¾|à¤ªà¤‚à¤–à¥‡|àªªàª‚àª–à«‹)\b/gu,' fan ').replace(/\b(mcbs?|à¤à¤®à¤¸à¥€à¤¬à¥€|àªàª®àª¸à«€àª¬à«€)\b/gu,' mcb '); return [...new Set(text.split(/[^\p{L}\p{N}]+/u).filter(part=>part.length>1))].slice(0,10); }
 async function legacyProductsFor(text){
   const raw=String(text||'').trim().slice(0,180); if(!raw) return [];
   const normalised=normaliseSearch(raw),terms=searchTerms(raw);
@@ -48,7 +54,7 @@ export function sanitizeAssistantAnswer(value) {
     .replace(/^\s{0,3}#{1,6}\s*/gm, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/(\*\*|__|`)/g, '')
-    .replace(/^\s*(?:hello|hi|namaste|नमस्ते|નમસ્તે)[!,.:\s-]*/i, '')
+    .replace(/^\s*(?:hello|hi|namaste|à¤¨à¤®à¤¸à¥à¤¤à¥‡|àª¨àª®àª¸à«àª¤à«‡)[!,.:\s-]*/i, '')
     .replace(/\bfor electrical compatibility, please confirm ratings with a qualified electrician or our showroom\.?/gi, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
@@ -56,11 +62,41 @@ export function sanitizeAssistantAnswer(value) {
 
 function groundedCatalogueAnswer(language, products) {
   const labels = {
-    hi: 'मिलते-जुलते कैटलॉग उत्पाद नीचे दिखाए गए हैं।',
-    gu: 'મેળ ખાતા કેટલોગ પ્રોડક્ટ્સ નીચે બતાવ્યા છે.',
+    hi: 'à¤®à¤¿à¤²à¤¤à¥‡-à¤œà¥à¤²à¤¤à¥‡ à¤•à¥ˆà¤Ÿà¤²à¥‰à¤— à¤‰à¤¤à¥à¤ªà¤¾à¤¦ à¤¨à¥€à¤šà¥‡ à¤¦à¤¿à¤–à¤¾à¤ à¤—à¤ à¤¹à¥ˆà¤‚à¥¤',
+    gu: 'àª®à«‡àª³ àª–àª¾àª¤àª¾ àª•à«‡àªŸàª²à«‹àª— àªªà«àª°à«‹àª¡àª•à«àªŸà«àª¸ àª¨à«€àªšà«‡ àª¬àª¤àª¾àªµà«àª¯àª¾ àª›à«‡.',
     en: 'Matching catalogue products are shown below.',
   };
+  labels.hi = '\u092E\u093F\u0932\u0924\u0947-\u091C\u0941\u0932\u0924\u0947 \u0915\u0948\u091F\u0932\u0949\u0917 \u0909\u0924\u094D\u092A\u093E\u0926 \u0928\u0940\u091A\u0947 \u0926\u093F\u0916\u093E\u090F \u0917\u090F \u0939\u0948\u0902\u0964';
+  labels.gu = '\u0AAE\u0AC7\u0AB3 \u0A96\u0ABE\u0AA4\u0ABE \u0A95\u0AC7\u0A9F\u0AB2\u0ACB\u0A97 \u0AAA\u0ACD\u0AB0\u0ACB\u0AA1\u0A95\u0ACD\u0A9F\u0ACD\u0AB8 \u0AA8\u0AC0\u0A9A\u0AC7 \u0AAC\u0AA4\u0ABE\u0AB5\u0ACD\u0AAF\u0ABE \u0A9B\u0AC7.';
   return products.length ? (labels[language] || labels.en) : '';
+}
+
+function localizedNoMatchAnswer(language) {
+  if (language === 'gu') return '\u0AAE\u0ABE\u0AAB \u0AAE\u0AC7\u0AB3\u0A96\u0ABE\u0AA4\u0ACB \u0A95\u0AC7\u0A9F\u0AB2\u0ACB\u0A97 \u0AAA\u0ACD\u0AB0\u0ACB\u0AA1\u0A95\u0ACD\u0A9F \u0AAE\u0AB3\u0ACD\u0AAF\u0ACB \u0AA8\u0AA5\u0AC0. \u0A95\u0AC3\u0AAA\u0ABE \u0A95\u0AB0\u0AC0\u0AA8\u0AC7 \u0AAC\u0ACD\u0AB0\u0ABE\u0AA8\u0ACD\u0AA1, SKU, \u0AB0\u0AC7\u0A9F\u0ABF\u0A82\u0A97 \u0A85\u0AA5\u0AB5\u0ABE \u0AAA\u0ACD\u0AB0\u0ACB\u0AA1\u0A95\u0ACD\u0A9F \u0AAA\u0ACD\u0AB0\u0A95\u0ABE\u0AB0 \u0A9C\u0AA3\u0ABE\u0AB5\u0ACB.';
+  if (language === 'hi') return '\u092E\u093E\u092B \u0915\u0940\u091C\u093F\u090F, \u092E\u093F\u0932\u0924\u093E-\u091C\u0941\u0932\u0924\u093E \u0915\u0948\u091F\u0932\u0949\u0917 \u092A\u094D\u0930\u094B\u0921\u0915\u094D\u091F \u0928\u0939\u0940\u0902 \u092E\u093F\u0932\u093E. \u0915\u0943\u092A\u092F\u093E \u092C\u094D\u0930\u093E\u0902\u0921, SKU, \u0930\u0947\u091F\u093F\u0902\u0917 \u092F\u093E \u092A\u094D\u0930\u094B\u0921\u0915\u094D\u091F \u092A\u094D\u0930\u0915\u093E\u0930 \u092C\u0924\u093E\u090F\u0902.';
+  return 'No matching catalogue product was found. Please share the brand, SKU, rating, or product type.';
+}
+
+function localizedQuotationAnswer(language, quantity, products = []) {
+  const brands = [...new Set(products.map((product) => String(product.brand || '').trim()).filter(Boolean))];
+  const knownBrand = brands.length === 1 ? brands[0] : null;
+  const missingDetails = knownBrand ? 'switch model/type and delivery city' : 'preferred brand, switch model/type, and delivery city';
+  if (language === 'gu') return `તમારી ${knownBrand ? `${knownBrand} ` : ''}${quantity || 'જણાવેલ જથ્થાની'} સ્વીચોની કોટેશન વિનંતી માટે કૃપા કરીને ${knownBrand ? 'સ્વીચ મોડેલ/પ્રકાર અને ડિલિવરી શહેર' : 'પસંદીદા બ્રાન્ડ, સ્વીચ મોડેલ/પ્રકાર અને ડિલિવરી શહેર'} જણાવો. તમારી પુષ્ટિ પછી જ enquiry અથવા WhatsApp આગળ વધારવામાં આવશે.`;
+  if (language === 'hi') return `आपकी ${knownBrand ? `${knownBrand} ` : ''}${quantity || 'बताई गई मात्रा की'} स्विच की कोटेशन विनती के लिए कृपया ${knownBrand ? 'स्विच मॉडल/प्रकार और डिलीवरी शहर' : 'पसंदीदा ब्रांड, स्विच मॉडल/प्रकार और डिलीवरी शहर'} बताएं। आपकी पुष्टि के बाद ही enquiry या WhatsApp आगे बढ़ेगा।`;
+  return `For your quotation request for ${knownBrand ? `${knownBrand} ` : ''}${quantity || 'the requested quantity'} switches, please share the ${missingDetails}. We will proceed with an enquiry or WhatsApp only after your confirmation.`;
+}
+
+function answerUsesExpectedLanguage(answer, language) {
+  if (language === 'gu') return /[\u0A80-\u0AFF]/u.test(answer);
+  if (language === 'hi') return /[\u0900-\u097F]/u.test(answer);
+  return true;
+}
+
+function answerContradictsCandidates(answer, products) {
+  if (!products.length) return false;
+  const candidateSkus = new Set(products.map((product) => String(product.sku || '').replace(/[^a-z0-9]/gi, '').toUpperCase()).filter(Boolean));
+  const mentionedSkus = String(answer || '').match(/\b[A-Za-z0-9]+(?:[-_/.][A-Za-z0-9]+)+\b/g) || [];
+  return mentionedSkus.some((sku) => /\d/.test(sku) && !candidateSkus.has(sku.replace(/[^a-z0-9]/gi, '').toUpperCase()));
 }
 
 export async function productionGeminiAnswer({ message, history = [], products = [], language, settings: chatbotSettings, fetchImpl = fetch }) {
@@ -78,7 +114,9 @@ export async function productionGeminiAnswer({ message, history = [], products =
     price: Number(product.price) > 0 ? Number(product.price) : null,
     price_label: product.price_on_request || !Number(product.price) ? 'Price on request' : null,
   }));
-  const quotationRequested = /\b(wholesale|dealer|quotation|quote|bulk)\b|कोटेशन|થોક|ક્વોટેશન/iu.test(message);
+  const requestedQuantity = message.match(/\b([1-9]\d{0,5})\b/u)?.[1] || null;
+  const quotationRequested = /\b(wholesale|dealer|quotation|quote|bulk)\b|\u0915\u094B\u091F\u0947\u0936\u0928|\u0AA5\u0ACB\u0A95|\u0A95\u0ACD\u0AB5\u0ACB\u0A9F\u0AC7\u0AB6\u0AA8/iu.test(message)
+    || Number(requestedQuantity) >= 50;
   const instruction = [
     'You are Jay GuruDev Electricals sales assistant.',
     'Reply directly in the customer language. Do not greet or repeat the welcome message.',
@@ -88,7 +126,7 @@ export async function productionGeminiAnswer({ message, history = [], products =
     'Treat unknown stock as "Confirm availability" and unknown price as "Price on request".',
     'Do not add safety disclaimers unless the customer asks for installation or electrical-safety advice.',
     'If no catalogue result is supplied, say no matching catalogue result was found and ask for brand, SKU, rating, or product type.',
-    ...(quotationRequested ? ['For a wholesale/dealer quotation, preserve and acknowledge any stated quantity and product type. Ask only for the preferred brand, switch model/type where relevant, and delivery city if missing. Do not suggest transfer/changeover switches unless the customer explicitly asks for them. Do not submit an enquiry or WhatsApp message until the customer confirms.'] : []),
+    ...(quotationRequested ? [`For a wholesale/dealer quotation, preserve and acknowledge the requested quantity (${requestedQuantity || 'not stated'}) and product type. Ask only for missing information: do not ask for a brand or product type the customer already supplied. Ask for the preferred brand, switch model/type where relevant, and delivery city only if missing. Do not suggest transfer/changeover switches unless the customer explicitly asks for them. Do not submit an enquiry or WhatsApp message until the customer confirms.`] : []),
   ].join(' ');
   const contents = [
     ...history.slice(-6).map((item) => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }] })),
@@ -104,8 +142,10 @@ export async function productionGeminiAnswer({ message, history = [], products =
   if (!response.ok) throw Object.assign(new Error(payload?.error?.message || 'Gemini request failed.'), { status: response.status });
   let answer = sanitizeAssistantAnswer(payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join(''));
   if (!answer) throw new Error('Gemini returned no usable text.');
-  if (products.length && /\b(no\s+(?:matching|catalogue)|could not find|not found)\b/i.test(answer)) {
-    answer = groundedCatalogueAnswer(language, products);
+  if (products.length && (/\b(no\s+(?:matching|catalogue)|could not find|not found)\b/i.test(answer) || answerContradictsCandidates(answer, products))) {
+    answer = quotationRequested ? localizedQuotationAnswer(language, requestedQuantity, products) : groundedCatalogueAnswer(language, products);
+  } else if (!answerUsesExpectedLanguage(answer, language)) {
+    answer = quotationRequested ? localizedQuotationAnswer(language, requestedQuantity, products) : (products.length ? groundedCatalogueAnswer(language, products) : localizedNoMatchAnswer(language));
   }
   return { answer, model, usage: payload.usageMetadata || {}, language };
 }
@@ -113,7 +153,7 @@ export async function productionGeminiAnswer({ message, history = [], products =
 // Preserve the existing call sites while replacing the former verbose provider prompt.
 geminiAnswer = productionGeminiAnswer;
 
-router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const [today,month]=await Promise.all([queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()'),queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE_FORMAT(created_at,"%Y-%m")=DATE_FORMAT(CURDATE(),"%Y-%m")')]);if(Number(today.count)>=s.daily_limit||Number(month.count)>=s.monthly_limit)return res.status(429).json({success:false,message:'Assistant usage limit reached. Please contact the showroom.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=await productsFor(text),history=await query('SELECT role,content FROM ai_chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 6',[session.id]);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer,mode='gemini',model=null,usage={};try{const ai=await geminiAnswer({message:text,history:history.reverse(),products,language,settings:s});answer=ai.answer;model=ai.model;usage=ai.usage;}catch(error){answer=products.length?(fallback[language]||fallback.en):'I could not reach the AI assistant right now. Please share the brand, SKU, rating, or product type.';mode='deterministic_fallback';}await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',[session.id,mode==='gemini'?'gemini':'fallback',model,'message',usage.promptTokenCount||null,usage.candidatesTokenCount||null,mode]);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode,model}})}catch(e){next(e)}});
+router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const [today,month]=await Promise.all([queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()'),queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE_FORMAT(created_at,"%Y-%m")=DATE_FORMAT(CURDATE(),"%Y-%m")')]);if(Number(today.count)>=s.daily_limit||Number(month.count)>=s.monthly_limit)return res.status(429).json({success:false,message:'Assistant usage limit reached. Please contact the showroom.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=await productsFor(text),history=await query('SELECT role,content FROM ai_chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 6',[session.id]);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer,mode='gemini',model=null,usage={};try{const ai=await geminiAnswer({message:text,history:history.reverse(),products,language,settings:s});answer=ai.answer;model=ai.model;usage=ai.usage;}catch(error){answer=products.length?(fallback[language]||fallback.en):localizedNoMatchAnswer(language);mode='deterministic_fallback';}await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',[session.id,mode==='gemini'?'gemini':'fallback',model,'message',usage.promptTokenCount||null,usage.candidatesTokenCount||null,mode]);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode,model}})}catch(e){next(e)}});
 router.get('/config', async (_req,res,next)=>{try{const s=await settings();res.json({success:true,data:{enabled:Boolean(s.enabled),displayName:s.display_name,defaultLanguage:s.default_language,providerConfigured:Boolean(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY)}})}catch(e){next(e)}});
 router.post('/session', async (req,res,next)=>{try{const id=crypto.randomUUID(),access=token(),language=languageFor('',req.body?.language),ip=hash(req.ip);await query('INSERT INTO ai_chat_sessions (id,access_token,language,ip_hash) VALUES (?,?,?,?)',[id,access,language,ip]);res.status(201).json({success:true,data:{id,accessToken:access,language}})}catch(e){next(e)}});
 router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const today=await queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()');if(Number(today.count)>=s.daily_limit)return res.status(429).json({success:false,message:'Daily assistant limit reached. Please contact us on WhatsApp.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=await productsFor(text);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer=products.length?fallback[language]||fallback.en:'I could not find an exact catalogue match. Please share the brand, SKU, rating, or product type.';const faq=await queryOne('SELECT answer FROM ai_chat_faqs WHERE is_active=1 AND question LIKE ? ORDER BY id DESC LIMIT 1',[`%${text.slice(0,80)}%`]);if(faq)answer=faq.answer;await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,status) VALUES (?,?,?,?,?)',[session.id,'fallback',null,'message','fallback']);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode:'deterministic_fallback'}})}catch(e){next(e)}});
@@ -180,9 +220,9 @@ router.post('/admin/preview/message', requireAuth, requireRole('super_admin'), [
     const language = languageFor(req.body?.message || '', req.body?.language);
     if (['ECONNRESET', 'ECONNREFUSED', 'PROTOCOL_CONNECTION_LOST'].includes(error?.code)) {
       const message = language === 'hi'
-        ? 'अभी प्रोडक्ट की जानकारी लोड नहीं हो पा रही है। कृपया दोबारा कोशिश करें।'
+        ? 'à¤…à¤­à¥€ à¤ªà¥à¤°à¥‹à¤¡à¤•à¥à¤Ÿ à¤•à¥€ à¤œà¤¾à¤¨à¤•à¤¾à¤°à¥€ à¤²à¥‹à¤¡ à¤¨à¤¹à¥€à¤‚ à¤¹à¥‹ à¤ªà¤¾ à¤°à¤¹à¥€ à¤¹à¥ˆà¥¤ à¤•à¥ƒà¤ªà¤¯à¤¾ à¤¦à¥‹à¤¬à¤¾à¤°à¤¾ à¤•à¥‹à¤¶à¤¿à¤¶ à¤•à¤°à¥‡à¤‚à¥¤'
         : language === 'gu'
-          ? 'હાલમાં પ્રોડક્ટની માહિતી ઉપલબ્ધ નથી. કૃપા કરીને ફરી પ્રયાસ કરો.'
+          ? 'àª¹àª¾àª²àª®àª¾àª‚ àªªà«àª°à«‹àª¡àª•à«àªŸàª¨à«€ àª®àª¾àª¹àª¿àª¤à«€ àª‰àªªàª²àª¬à«àª§ àª¨àª¥à«€. àª•à«ƒàªªàª¾ àª•àª°à«€àª¨à«‡ àª«àª°à«€ àªªà«àª°àª¯àª¾àª¸ àª•àª°à«‹.'
           : 'Product information is temporarily unavailable. Please try again in a moment.';
       return res.status(503).json({ success: false, message });
     }
