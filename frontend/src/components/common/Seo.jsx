@@ -61,7 +61,7 @@ export default function Seo({
     setMeta("property", "og:image", imageUrl);
     if (!image) {
       setMeta("property", "og:image:secure_url", imageUrl);
-      setMeta("property", "og:image:type", "image/png");
+      setMeta("property", "og:image:type", "image/jpeg");
       setMeta("property", "og:image:width", "1200");
       setMeta("property", "og:image:height", "630");
     } else {

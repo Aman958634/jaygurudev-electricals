@@ -7,7 +7,7 @@ import { BUSINESS_NAME, normalizeBusinessCopy } from "../src/utils/branding.js";
 const frontendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outputDirectory = path.join(frontendDirectory, "dist");
 const siteUrl = "https://jaygurudevelectricals.com";
-const socialImageUrl = `${siteUrl}/social-preview-green-v4.png`;
+const socialImageUrl = `${siteUrl}/social-preview-green-v5.jpg`;
 const productApiBaseUrl = process.env.VITE_API_BASE_URL
   || loadEnv("production", frontendDirectory, "VITE_").VITE_API_BASE_URL
   || "http://localhost:5000/api";
@@ -91,7 +91,7 @@ function renderPage(template, { title, description, canonicalUrl, image = social
     `<meta property="og:image" content="${escapeHtml(image)}" />`,
     ...(image === socialImageUrl ? [
       `<meta property="og:image:secure_url" content="${escapeHtml(image)}" />`,
-      '<meta property="og:image:type" content="image/png" />',
+      '<meta property="og:image:type" content="image/jpeg" />',
       '<meta property="og:image:width" content="1200" />',
       '<meta property="og:image:height" content="630" />',
     ] : []),
