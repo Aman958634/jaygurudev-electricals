@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImagePlus, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { resolveMediaUrl } from "../services/api.js";
 import { adminRequest } from "./adminApi.js";
 import { getImagePath } from "./adminResources.js";

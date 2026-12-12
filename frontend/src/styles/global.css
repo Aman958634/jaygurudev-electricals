@@ -230,9 +230,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .product-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 17px; }
 .product-card { overflow: hidden; border: 1px solid #e8ebef; border-radius: 6px; background: #fff; transition: transform .2s ease,box-shadow .2s ease,border-color .2s ease; }
 .product-card:hover { transform: translateY(-4px); border-color: #d9dfe6; box-shadow: 0 12px 28px rgba(24,38,57,.08); }
-.product-image { position: relative; height: 190px; overflow: hidden; background: linear-gradient(135deg,#f3f4f5,#e8eaec); }
-.product-image img { width: 100%; height: 100%; object-fit: contain; transition: transform .4s ease; }
-.product-card:hover .product-image img { transform: scale(1.045); }
+.product-image { position: relative; display: grid; height: 190px; overflow: hidden; background: linear-gradient(135deg,#f3f4f5,#e8eaec); place-items: center; }
+.product-image img { width: auto; height: auto; max-width: 100%; max-height: 100%; margin: auto; object-fit: contain; object-position: center; }
+.product-card:hover .product-image img { transform: none; }
 .product-image-fallback { display: grid; width: 100%; height: 100%; place-items: center; color: #748293; }
 .product-badge { position: absolute; top: 12px; left: 12px; padding: 6px 8px; border-radius: 3px; background: rgba(255,255,255,.92); color: var(--navy); font-size: 10px; font-weight: 700; }
 .product-info { padding: 16px; }
@@ -529,7 +529,7 @@ a.contact-card:hover { transform: translateY(-2px); border-color: #dfb28d; }
 .product-grid { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; }
 .product-card { border-radius: 9px; }
 .product-image { height: 150px; background: #f1f4f5; }
-.product-image img { object-fit: cover; }
+.product-image img { object-fit: contain; object-position: center; }
 .product-info { padding: 11px; }
 .product-info h3 { font-size: 12px; }
 .product-info p { margin-bottom: 10px; font-size: 9px; }
@@ -614,7 +614,7 @@ a.contact-card:hover { transform: translateY(-2px); border-color: #dfb28d; }
 .product-detail-section { min-height: 45vh; padding-top: 36px; }
 .product-detail-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: var(--shadow-card); }
 .product-detail-image-wrap { display: grid; min-height: 420px; place-items: center; padding: 28px; background: #f2f4f6; }
-.product-detail-image { width: 100%; height: 100%; max-height: 520px; object-fit: contain; }
+.product-detail-image { width: auto; height: auto; max-width: 100%; max-height: 520px; object-fit: contain; object-position: center; }
 .product-detail-copy { padding: clamp(24px,4vw,48px); }
 .product-detail-brand { color: var(--orange-deep); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .product-detail-copy h2 { margin: 9px 0; color: var(--navy); font-size: clamp(24px,3vw,34px); line-height: 1.25; }
@@ -639,3 +639,5 @@ a.contact-card:hover { transform: translateY(-2px); border-color: #dfb28d; }
 @keyframes product-shimmer { to { background-position: -100% 0; } }
 .gallery-card { transition: box-shadow .2s ease, transform .2s ease; }
 .gallery-card:hover { box-shadow: var(--shadow-card); transform: translateY(-2px); }
+/* Additive sales assistant; avoids the existing WhatsApp dock on mobile. */
+.chatbot{position:fixed;right:24px;bottom:94px;z-index:90}.chatbot-launcher{display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:13px 17px;background:#174d37;color:#fff;font:inherit;font-weight:800;box-shadow:0 10px 28px #09251755;cursor:pointer}.chatbot-panel{position:absolute;right:0;bottom:58px;width:min(400px,calc(100vw - 28px));height:min(620px,calc(100dvh - 172px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #d8b44a;border-radius:18px;background:#fff;box-shadow:0 18px 55px #001b1040}.chatbot-panel header{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;background:#174d37;color:#fff}.chatbot-panel header>div{display:flex;align-items:center;gap:9px}.chatbot-panel header span{display:grid}.chatbot-panel header small{color:#f4d56d}.chatbot-panel header button{border:0;background:transparent;color:#fff;padding:5px;cursor:pointer}.chatbot-tools{display:flex;flex-wrap:wrap;gap:6px;padding:9px;border-bottom:1px solid #eee}.chatbot-tools button,.chatbot-tools select{border:1px solid #d8b44a;border-radius:999px;background:#fff;padding:5px 8px;font:inherit;font-size:11px;color:#174d37}.chatbot-messages{flex:1;overflow:auto;padding:14px;background:#fbfcfa}.chatbot-message{max-width:88%;width:max-content;margin:0 0 10px;padding:9px 11px;border-radius:12px;background:#e8f2ed;color:#173b2b}.chatbot-message p{margin:0;white-space:pre-wrap}.chatbot-message.user{margin-left:auto;background:#174d37;color:#fff}.chatbot-message.error{background:#fff0ed;color:#9f2e1f}.chatbot-product{display:flex;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #cbded4}.chatbot-product img{width:58px;height:58px;object-fit:contain;background:#fff}.chatbot-product div{display:grid;gap:3px}.chatbot-product small{font-size:11px}.chatbot-product a,.chatbot-product button,.chatbot-message.error button{font:inherit;font-size:11px;border:0;background:none;color:#174d37;font-weight:800;padding:0;text-align:left}.chatbot-panel form{display:flex;gap:7px;padding:10px;border-top:1px solid #eee}.chatbot-panel input{flex:1;min-width:0;border:1px solid #bdcfc5;border-radius:8px;padding:10px;font:inherit}.chatbot-panel form button{border:0;border-radius:8px;background:#d8b44a;color:#173b2b;padding:0 12px}.chatbot-panel footer{padding:6px;text-align:center;color:#718077;font-size:10px}.typing i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#174d37;animation:chatbot-bounce 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes chatbot-bounce{50%{transform:translateY(-4px)}}@media(max-width:600px){.chatbot{right:14px;bottom:86px}.chatbot-launcher span{display:none}.chatbot-launcher{padding:14px}.chatbot-panel{position:fixed;right:0;bottom:0;width:100vw;height:100dvh;max-height:none;border-radius:0}.chatbot{z-index:150}}

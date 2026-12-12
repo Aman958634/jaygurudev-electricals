@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Eye, EyeOff, KeyRound, LockKeyhole } from "lucide-react";
 import { adminRequest } from "./adminApi.js";
 import { BUSINESS_NAME } from "../utils/branding.js";
-import logo from "../assets/images/jay-gurudevv-logo.jpg";
+import { COMPANY_LOGO_URL as logo } from "../utils/brandingAssets.js";
 
 export default function AdminLogin({ onLogin, notice }) {
   const [busy, setBusy] = useState(false);

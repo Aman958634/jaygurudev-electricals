@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { BUSINESS_NAME, normalizeBusinessCopy } from "../../utils/branding.js";
 
 const SITE_URL = "https://jaygurudevelectricals.com";
-const SOCIAL_IMAGE_URL = `${SITE_URL}/social-preview-green-v2.png`;
+const SOCIAL_IMAGE_URL = `${SITE_URL}/social-preview-logo-v3.png?v=20261211`;
 
 export function getPublicImageUrl(image) {
   if (!image) return SOCIAL_IMAGE_URL;

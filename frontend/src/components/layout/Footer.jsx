@@ -6,7 +6,7 @@ import WhatsAppIcon from "../common/WhatsAppIcon.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useSiteData } from "../../context/SiteDataContext.jsx";
 import ResourceFeedback from "../common/ResourceFeedback.jsx";
-import logo from "../../assets/images/jay-gurudevv-logo.jpg";
+import { COMPANY_LOGO_URL as logo } from "../../utils/brandingAssets.js";
 
 export default function Footer() {
   const { t } = useLanguage();

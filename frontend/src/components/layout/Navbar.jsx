@@ -5,7 +5,7 @@ import { NAV_LINKS } from "../../utils/constants.js";
 import MobileMenu from "./MobileMenu.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useEnquiry } from "../../context/EnquiryContext.jsx";
-import logo from "../../assets/images/jay-gurudevv-logo.jpg";
+import { COMPANY_LOGO_URL as logo } from "../../utils/brandingAssets.js";
 import { useSiteData } from "../../context/SiteDataContext.jsx";
 
 const navIcons = {

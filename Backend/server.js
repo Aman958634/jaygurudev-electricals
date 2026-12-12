@@ -6,6 +6,7 @@ import { readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { uploadsDir, uploadErrorHandler } from './middleware/upload.js';
+import { versionedUploads } from './middleware/versionedUploads.js';
 import productRoutes from './routes/products.js';
 import categoryRoutes from './routes/categories.js';
 import brandRoutes from './routes/brands.js';
@@ -18,6 +19,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import bannerRoutes from './routes/banners.js';
 import statisticsRoutes from './routes/statistics.js';
 import productImportRoutes from './routes/productImport.js';
+import chatbotRoutes from './routes/chatbot.js';
 import errorHandler from './middleware/errorHandler.js';
 import { identifyAuthenticatedAdmin } from './middleware/auth.js';
 import { publicMutationLimiter, publicReadLimiter } from './middleware/rateLimits.js';
@@ -50,7 +52,11 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static(uploadsDir, { fallthrough: false, maxAge: '1d' }));
+app.use('/uploads', versionedUploads(uploadsDir), express.static(uploadsDir, {
+  fallthrough: false,
+  maxAge: '1y',
+  immutable: true,
+}));
 
 // Resolve an administrator before rate limiting so only an active database-backed
 // JWT bypasses public limits. Public catalogue reads and sensitive writes use
@@ -64,6 +70,7 @@ app.get('/api/health', (req, res) => {
 // Register multipart import endpoints before the generic admin router so no
 // future admin-level upload middleware can consume their file fields first.
 app.use('/api/admin/products/bulk-import', productImportRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);

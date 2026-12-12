@@ -3,7 +3,7 @@ import { CircleHelp, Grid3X3, Home, Images, Sparkles, UserRound } from "lucide-r
 import { NAV_LINKS } from "../../utils/constants.js";
 import { useLanguage } from "../../context/LanguageContext.jsx";
 import { useSiteData } from "../../context/SiteDataContext.jsx";
-import logo from "../../assets/images/jay-gurudevv-logo.jpg";
+import { COMPANY_LOGO_URL as logo } from "../../utils/brandingAssets.js";
 
 const navIcons = {
   "/": Home,

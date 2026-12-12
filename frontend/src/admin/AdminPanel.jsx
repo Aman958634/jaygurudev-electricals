@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Boxes, Building2, ChevronDown, FolderKanban, Image, LayoutDashboard,
+  Bot, Boxes, Building2, ChevronDown, FolderKanban, Image, LayoutDashboard,
   LogOut, Menu, MessageSquareText, Megaphone, PanelLeftClose, PanelLeftOpen,
   Settings, ShieldCheck, Tags, X,
 } from "lucide-react";
@@ -13,10 +13,11 @@ import AdminLogin from "./AdminLogin.jsx";
 import AdminResource from "./AdminResource.jsx";
 import AdminWebsiteSettings from "./AdminWebsiteSettings.jsx";
 import AdminProductImport from "./AdminProductImport.jsx";
+import AdminChatbot from "./AdminChatbot.jsx";
 import { resourceConfigs } from "./adminResources.js";
 import "./admin.css";
 import { BUSINESS_NAME } from "../utils/branding.js";
-import logo from "../assets/images/jay-gurudevv-logo.jpg";
+import { COMPANY_LOGO_URL as logo } from "../utils/brandingAssets.js";
 
 const navigation = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -28,6 +29,7 @@ const navigation = [
   { id: "enquiries", label: "Enquiries", icon: MessageSquareText },
   { id: "content", label: "Website content", icon: Building2 },
   { id: "settings", label: "Website Settings", icon: Settings },
+  { id: "chatbot", label: "AI Chatbot", icon: Bot },
 ];
 
 function PasswordDialog({ token, onClose }) {
@@ -196,6 +198,7 @@ export default function AdminPanel() {
           {activeSection === "enquiries" && <AdminEnquiries token={token} />}
           {activeSection === "content" && <AdminResource config={resourceConfigs.pages} resource="pages" token={token} onChanged={() => onChanged(["pages", "homePage"])} />}
           {activeSection === "settings" && <AdminWebsiteSettings token={token} onChanged={() => onChanged("settings")} />}
+          {activeSection === "chatbot" && <AdminChatbot token={token} />}
         </main>
       </div>
       {passwordOpen && <PasswordDialog token={token} onClose={() => setPasswordOpen(false)} />}

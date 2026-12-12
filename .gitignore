@@ -26,3 +26,72 @@ frontend/dist/
 *.bak
 *.sqlite
 *.sqlite3
+/artifacts/
+/Backend/backups/
+/frontend/test-artifacts/
+
+# Local AI/image experiments and separate projects (never part of this release)
+/.image-runtime/
+/3DProductRendering/
+/Anova-Tecnologes-main/
+/Backend/image-backups/
+/Backend/reports/
+/Backend/review-assets/
+
+# Python runtimes, caches, model data and temporary processing output
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+**/.venv/
+**/venv/
+**/env/
+.pytest_cache/
+.mypy_cache/
+
+# Root-level Smart Home capture/debug output. Runtime imagery is under
+# frontend/src/assets/images and remains tracked.
+/ac-blower-demo*/
+/ac-blower-mechanical-final/
+/ac-blower-zoomed-final/
+/ac-canvas-louver-demo/
+/ac-canvas-debug.png
+/ac-flap-debug.png
+/bedroom-*.png
+/hall-*.png
+/smart-home-mobile-*.png
+/frontend/scripts/capture-*.mjs
+/frontend/scripts/check-smart-home.mjs
+/frontend/scripts/convert-smart-*.mjs
+/frontend/scripts/create-*-contact-sheet.mjs
+/frontend/scripts/create-smart-*-video.mjs
+/frontend/scripts/extract-ac-*.mjs
+/frontend/scripts/generate-approved-brand-assets.mjs
+/frontend/scripts/measure-smart-appliances.mjs
+/frontend/scripts/record-smart-home-demo.mjs
+/frontend/scripts/snapshot-smart-home.mjs
+/frontend/scripts/verify-*-image-*.mjs
+
+# Local catalogue/image-repair tooling and generated review data
+/Backend/scripts/*catalogue*.js
+/Backend/scripts/*catalogue*.mjs
+/Backend/scripts/*image*.js
+/Backend/scripts/*image*.mjs
+/Backend/scripts/*moglix*.mjs
+/Backend/scripts/realesrgan-sample.py
+/Backend/scripts/refresh-trivo-images.js
+/Backend/scripts/run-client-catalogue-verification.ps1
+/Backend/scripts/run-drive-isolated-catalogue-suite.ps1
+/Backend/scripts/verify-trivo-import.js
+/Backend/scripts/extract-trivo-diagnostic.js
+/Backend/scripts/*online-source*.mjs
+/Backend/scripts/verify-online-replacements-localhost.mjs
+/Backend/services/imageQuality.js
+/Backend/docs/CATALOGUE_IMAGE_REPAIR.md
+/Backend/docs/READ_ONLY_CATALOGUE_SNAPSHOT.md
+/frontend/scripts/verify-local-catalogue-images.mjs
+
+# Retired chatbot implementation; App imports ChatbotWidgetSafe.jsx.
+/frontend/src/components/chatbot/ChatbotWidget.jsx

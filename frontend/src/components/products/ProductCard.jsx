@@ -32,7 +32,13 @@ export default function ProductCard({ product, variant = "standard" }) {
     <article className={`product-card${variant === "featured" ? " homepage-product-card" : ""}${isPriority ? " product-card--priority" : ""}`}>
       <div className={`product-image${variant === "featured" ? " homepage-product-image" : ""}`}>
         {!imageFailed
-          ? <img src={imageUrl} alt={t(product.name)} loading="lazy" onError={() => setImageFailed(true)} />
+          ? <img
+            src={imageUrl}
+            alt={t(product.name)}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImageFailed(true)}
+          />
           : <span className="product-image-fallback" role="img" aria-label={`${t(product.name)} image unavailable`}><ImageOff size={28} aria-hidden="true" /></span>}
         {product.badge && <span className="product-badge">{t(product.badge)}</span>}
       </div>

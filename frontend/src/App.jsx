@@ -15,6 +15,7 @@ import WholesaleEnquiryForm from "./components/forms/WholesaleEnquiryForm.jsx";
 import WholesaleEnquiryList from "./components/forms/WholesaleEnquiryList.jsx";
 import DealerQuotationForm from "./components/forms/DealerQuotationForm.jsx";
 import AdminPanel from "./admin/AdminPanel.jsx";
+import ChatbotWidget from "./components/chatbot/ChatbotWidgetSafe.jsx";
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ function PublicSite() {
       </main>
       <Footer />
       <WhatsAppButton />
+      <ChatbotWidget />
       <WholesaleEnquiryForm />
       <WholesaleEnquiryList />
       <DealerQuotationForm />

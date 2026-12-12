@@ -38,11 +38,21 @@ export function invalidatePublicApiCache(path = "") {
 
 export function resolveMediaUrl(path) {
   if (!path) return "";
-  if (/^(?:https?:)?\/\//i.test(path) || path.startsWith("data:")) return path;
+  if (path.startsWith("data:")) return path;
   const apiOrigin = /^https?:\/\//i.test(API_BASE_URL)
     ? new URL(API_BASE_URL).origin
     : window.location.origin;
-  return new URL(path.replace(/^\/+/, ""), `${apiOrigin}/`).href;
+  const mediaUrl = /^(?:https?:)?\/\//i.test(path)
+    ? new URL(path, window.location.origin)
+    : new URL(path.replace(/^\/+/, ""), `${apiOrigin}/`);
+
+  // This stable bootstrap key bypasses legacy one-day browser entries once.
+  // Express converts it to a content-hash URL, so unchanged media remains
+  // immutable-cached and same-filename replacements get a new version.
+  if (mediaUrl.origin === apiOrigin && mediaUrl.pathname.startsWith("/uploads/") && !mediaUrl.searchParams.has("v")) {
+    mediaUrl.searchParams.set("media", "1");
+  }
+  return mediaUrl.href;
 }
 
 export async function apiRequest(path, options = {}) {

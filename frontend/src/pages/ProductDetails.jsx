@@ -148,12 +148,12 @@ export default function ProductDetails() {
             <article className="product-detail-card">
               <div className="product-detail-image-wrap">
                 {imageUrl && !imageFailed
-                  ? <img className="product-detail-image" src={imageUrl} alt={t(product.name)} onError={() => setImageFailed(true)} />
+                  ? <img className="product-detail-image" src={imageUrl} alt={t(product.name)} decoding="async" onError={() => setImageFailed(true)} />
                   : <span className="product-detail-image-fallback" role="img" aria-label={`${t(product.name)} image unavailable`}><ImageOff size={36} aria-hidden="true" /></span>}
                 {imagePaths.length > 1 && <div className="product-detail-thumbnails" aria-label={t("Product images")}>
                   {imagePaths.map((path, index) => (
                     <button className={`product-detail-thumbnail${selectedImageIndex === index ? " is-active" : ""}`} type="button" key={`${path}-${index}`} onClick={() => { setSelectedImageIndex(index); setImageFailed(false); }} aria-label={`${t("View image")} ${index + 1}`} aria-pressed={selectedImageIndex === index}>
-                      <img src={resolveMediaUrl(path)} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+                      <img src={resolveMediaUrl(path)} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
                     </button>
                   ))}
                 </div>}
