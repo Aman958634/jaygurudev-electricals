@@ -44,6 +44,23 @@ router.delete('/admin/conversations/:id',requireAuth,async(req,res,next)=>{try{a
 // signed super-admin session and intentionally does not create a public chat
 // session or store preview conversation text. It remains available while the
 // public chatbot setting is disabled.
+async function withProductSpecifications(products) {
+  const productIds = [...new Set(products.map((product) => Number(product.id)).filter(Number.isInteger))].slice(0, 6);
+  if (!productIds.length) return products;
+  const placeholders = productIds.map(() => '?').join(',');
+  const rows = await query(
+    `SELECT product_id, name, value FROM product_specifications WHERE product_id IN (${placeholders}) ORDER BY product_id, id LIMIT 48`,
+    productIds,
+  );
+  const specificationsByProduct = new Map();
+  for (const row of rows) {
+    const values = specificationsByProduct.get(row.product_id) || [];
+    if (values.length < 8 && row.name && row.value) values.push({ name: row.name, value: row.value });
+    specificationsByProduct.set(row.product_id, values);
+  }
+  return products.map((product) => ({ ...product, specifications: specificationsByProduct.get(product.id) || [] }));
+}
+
 router.post('/admin/preview/message', requireAuth, requireRole('super_admin'), [
   body('message').trim().isLength({ min: 1, max: 1200 }),
 ], async (req, res, next) => {
@@ -62,7 +79,7 @@ router.post('/admin/preview/message', requireAuth, requireRole('super_admin'), [
       return res.status(429).json({ success: false, message: 'Assistant usage limit reached. Please contact the showroom.' });
     }
 
-    const products = await productsFor(text);
+    const products = await withProductSpecifications(await productsFor(text));
     const ai = await geminiAnswer({ message: text, history: [], products, language, settings: s });
     await query(
       'INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',
