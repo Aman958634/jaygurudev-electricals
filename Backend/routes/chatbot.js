@@ -54,6 +54,15 @@ export function sanitizeAssistantAnswer(value) {
     .trim();
 }
 
+function groundedCatalogueAnswer(language, products) {
+  const labels = {
+    hi: 'मिलते-जुलते कैटलॉग उत्पाद नीचे दिखाए गए हैं।',
+    gu: 'મેળ ખાતા કેટલોગ પ્રોડક્ટ્સ નીચે બતાવ્યા છે.',
+    en: 'Matching catalogue products are shown below.',
+  };
+  return products.length ? (labels[language] || labels.en) : '';
+}
+
 export async function productionGeminiAnswer({ message, history = [], products = [], language, settings: chatbotSettings, fetchImpl = fetch }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('Gemini is not configured.');
@@ -69,6 +78,7 @@ export async function productionGeminiAnswer({ message, history = [], products =
     price: Number(product.price) > 0 ? Number(product.price) : null,
     price_label: product.price_on_request || !Number(product.price) ? 'Price on request' : null,
   }));
+  const quotationRequested = /\b(wholesale|dealer|quotation|quote|bulk)\b|कोटेशन|થોક|ક્વોટેશન/iu.test(message);
   const instruction = [
     'You are Jay GuruDev Electricals sales assistant.',
     'Reply directly in the customer language. Do not greet or repeat the welcome message.',
@@ -78,6 +88,7 @@ export async function productionGeminiAnswer({ message, history = [], products =
     'Treat unknown stock as "Confirm availability" and unknown price as "Price on request".',
     'Do not add safety disclaimers unless the customer asks for installation or electrical-safety advice.',
     'If no catalogue result is supplied, say no matching catalogue result was found and ask for brand, SKU, rating, or product type.',
+    ...(quotationRequested ? ['For a wholesale/dealer quotation, acknowledge any stated quantity and ask only for missing product type, preferred brand, quantity, and delivery city. Do not submit an enquiry or WhatsApp message until the customer confirms.'] : []),
   ].join(' ');
   const contents = [
     ...history.slice(-6).map((item) => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }] })),
@@ -91,8 +102,11 @@ export async function productionGeminiAnswer({ message, history = [], products =
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(payload?.error?.message || 'Gemini request failed.'), { status: response.status });
-  const answer = sanitizeAssistantAnswer(payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join(''));
+  let answer = sanitizeAssistantAnswer(payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join(''));
   if (!answer) throw new Error('Gemini returned no usable text.');
+  if (products.length && /\b(no\s+(?:matching|catalogue)|could not find|not found)\b/i.test(answer)) {
+    answer = groundedCatalogueAnswer(language, products);
+  }
   return { answer, model, usage: payload.usageMetadata || {}, language };
 }
 

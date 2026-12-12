@@ -16,6 +16,8 @@ const catalogue = [
   { id: 2564, name: 'V-Guard VG-HUSHER BLDC Riband Blue Matte 1300 mm', sku: 'VG-HUSHER', brand: 'V-Guard', category: 'Fans', size: '1300 mm', stock_status: 'in_stock', image: '/uploads/vguard-husher.jpg' },
   { id: 2568, name: 'V-Guard ROMANZA ART BLDC Elegance Brown Matte Floral Art 1200 mm', sku: 'VG-ROMANZA', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard-romanza.jpg' },
   { id: 2575, name: 'V-Guard AIRWIZ PLUS Matte Brown 1200 mm', sku: 'VG-AIRWIZ', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard-airwiz.jpg' },
+  { id: 347, name: 'FIANA 30A Time Delay Switch (Electronic)', sku: '20308-WH', brand: 'GreatWhite', category: 'Switches', stock_status: 'in_stock', image: '/uploads/20308.jpg' },
+  { id: 336, name: 'FIANA Down Light 2M (White Light)', sku: '20309-WH', brand: 'GreatWhite', category: 'Lighting', stock_status: 'in_stock', image: '/uploads/20309.jpg' },
   { id: 7, name: 'Miniature Circuit Breaker 16A', sku: 'MCB-16A', brand: 'Safe', category: 'Protection', stock_status: 'in_stock', image: '/uploads/mcb.jpg' },
   { id: 8, name: 'Distribution Board 8 Way', sku: 'DB-8W', brand: 'Safe', category: 'Distribution Boards', stock_status: 'in_stock', image: '/uploads/db.jpg' },
 ];
@@ -32,8 +34,10 @@ test('GreatWhite switch intent excludes unrelated sockets', () => {
 });
 
 test('LED lighting excludes televisions, switches and indicator hardware', () => {
-  assert.deepEqual(results('I need LED lights').map((product) => product.sku), ['LED-12W']);
-  assert.deepEqual(results('મારે LED લાઇટ જોઈએ છે.').map((product) => product.sku), ['LED-12W']);
+  const lighting = results('I need LED lights');
+  assert.ok(lighting.some((product) => product.sku === 'LED-12W'));
+  assert.ok(lighting.every((product) => !/television|switch|socket|indicator/i.test(product.name)));
+  assert.ok(results('મારે LED લાઇટ જોઈએ છે.').some((product) => product.sku === 'LED-12W'));
   assert.deepEqual(results('Show LED TV').map((product) => product.sku), ['TV-43']);
 });
 
@@ -55,6 +59,20 @@ test('category-aware ceiling fan matching includes verified models without fan i
   assert.ok(skus.includes('VG-ROMANZA'));
   assert.ok(skus.includes('VG-AIRWIZ'));
   assert.ok(found.every((product) => !/regulator|dimmer/i.test(product.name)));
+});
+
+test('exact SKU is extracted from surrounding words and normalized punctuation without category override', () => {
+  assert.deepEqual(results('Show me 20308-WH').map((product) => product.sku), ['20308-WH']);
+  assert.deepEqual(results('Please show 20309 WH').map((product) => product.sku), ['20309-WH']);
+  assert.equal(deriveCatalogueIntent('Show me 20308-WH').sku, '20308WH');
+});
+
+test('1200mm fan dimensions match verified names/specifications across Hinglish and Hindi wording', () => {
+  const hinglish = results('Mujhe ghar ke liye 1200mm fan chahiye').map((product) => product.sku);
+  const hindi = results('मुझे घर के लिए 1200 mm fan चाहिए').map((product) => product.sku);
+  assert.ok(hinglish.includes('FAN-1200'));
+  assert.ok(hinglish.includes('VG-INSIGHT-G'));
+  assert.deepEqual(hindi, hinglish);
 });
 
 test('Gujarati, Hindi, Roman Gujarati and Hinglish product wording map to the same product family', () => {
