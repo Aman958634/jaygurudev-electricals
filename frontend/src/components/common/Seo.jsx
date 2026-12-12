@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { BUSINESS_NAME, normalizeBusinessCopy } from "../../utils/branding.js";
+import { COMPANY_SOCIAL_IMAGE_URL } from "../../utils/brandingAssets.js";
 
 const SITE_URL = "https://jaygurudevelectricals.com";
-const SOCIAL_IMAGE_URL = `${SITE_URL}/social-preview-logo-v3.png?v=20261211`;
+const SOCIAL_IMAGE_URL = COMPANY_SOCIAL_IMAGE_URL;
 
 export function getPublicImageUrl(image) {
   if (!image) return SOCIAL_IMAGE_URL;
