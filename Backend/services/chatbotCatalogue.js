@@ -3,84 +3,62 @@ const MAX_CANDIDATES = 72;
 const MAX_SPECIFICATIONS = 8;
 
 const STOP_WORDS = new Set([
-  'a', 'an', 'and', 'are', 'can', 'do', 'for', 'from', 'ghar', 'have', 'hello', 'help', 'hey', 'hi', 'how', 'i', 'is', 'ke', 'ki', 'ko', 'me', 'mujhe',
-  'my', 'need', 'please', 'show', 'the', 'to', 'want', 'with', 'aap', 'dikhao', 'joie', 'chhe',
-  'mare', 'mate', 'maate', 'mara', 'mari', 'liye', 'chahiye', 'hai', 'muj', 'mujhe', 'what', 'you', 'your',
+  'a', 'an', 'and', 'are', 'can', 'chhe', 'do', 'for', 'from', 'ghar', 'hai', 'have', 'hello', 'help', 'hey', 'hi', 'how', 'i', 'is', 'joie', 'ke', 'ki', 'ko', 'liye', 'maate', 'mare', 'mate', 'me', 'mujhe', 'my', 'need', 'please', 'show', 'the', 'to', 'want', 'with', 'aap', 'dikhao', 'what', 'you', 'your',
 ]);
 
 const INTENT_DEFINITIONS = [
-  {
-    key: 'television',
-    phrases: ['led tv', 'smart tv', 'television', 'tv', 'टीवी', 'टेलीविजन', 'ટીવી', 'ટેલિવિઝન'],
-    include: ['television', 'smart tv', 'led tv', 'tv'],
-    exclude: ['light', 'bulb', 'panel', 'downlight', 'tube'],
-  },
-  {
-    key: 'lighting',
-    phrases: ['lighting', 'light', 'led', 'bulb', 'panel light', 'downlight', 'tube light', 'लाइट', 'बल्ब', 'लाइटिंग', 'લાઇટ', 'બલ્બ', 'લાઇટિંગ'],
-    include: ['light', 'led', 'bulb', 'panel', 'downlight', 'tube'],
-    // A lighting search must not leak representative LED switch/indicator
-    // hardware or televisions into cards before ranking applies its LIMIT.
-    exclude: ['television', 'smart tv', 'led tv', 'switch', 'socket', 'outlet', 'indicator'],
-  },
-  {
-    key: 'switch',
-    phrases: ['switch', 'switches', 'swich', 'swtich', 'स्विच', 'स्विचेस', 'સ્વિચ', 'સ્વીચ'],
-    include: ['switch'],
-    exclude: ['socket', 'outlet'],
-  },
-  {
-    key: 'socket',
-    phrases: ['socket', 'sockets', 'outlet', 'plug point', 'सॉकेट', 'सॉकेट्स', 'સોકેટ'],
-    include: ['socket', 'outlet'],
-    exclude: [],
-  },
-  {
-    key: 'mcb',
-    phrases: ['mcb', 'mcbs', 'miniature circuit breaker', 'circuit breaker', 'एमसीबी', 'एम सी बी', 'એમસીબી', 'એમ સી બી'],
-    include: ['mcb', 'miniature circuit breaker', 'circuit breaker'],
-    exclude: [],
-  },
-  {
-    key: 'distribution_board',
-    phrases: ['distribution board', 'db board', 'db', 'distribution box', 'डिस्ट्रिब्यूशन बोर्ड', 'डिबी', 'ડિસ્ટ્રિબ્યુશન બોર્ડ', 'ડીબી'],
-    include: ['distribution board', 'db board', 'distribution box'],
-    exclude: [],
-  },
-  {
-    key: 'fan',
-    phrases: ['ceiling fan', 'exhaust fan', 'pedestal fan', 'fan', 'fans', 'pankha', 'pankhe', 'पंखा', 'पंखे', 'पंखों', 'પંખો', 'પંખા', 'પંખાની'],
-    include: ['fan'],
-    // Regulators and dimmers are fan accessories, not fans themselves.
-    exclude: ['regulator', 'dimmer', 'controller', 'accessory', 'capacitor'],
-  },
-  {
-    key: 'wire',
-    phrases: ['wire', 'wires', 'cable', 'cables', 'fr wire', 'तार', 'वायर', 'વાયર', 'તાર'],
-    include: ['wire', 'cable'],
-    exclude: [],
-  },
+  { key: 'television', aliases: ['led tv', 'smart tv', 'television', 'tv'], include: ['television', 'smart tv', 'led tv', 'tv'], exclude: ['light', 'bulb', 'panel', 'downlight', 'tube'] },
+  { key: 'lighting', aliases: ['lighting', 'light', 'led', 'bulb', 'panel light', 'downlight', 'tube light'], include: ['light', 'led', 'bulb', 'panel', 'downlight', 'tube'], exclude: ['television', 'smart tv', 'led tv', 'switch', 'socket', 'outlet', 'indicator'] },
+  { key: 'switch', aliases: ['switch', 'switches', 'swich', 'swtich'], include: ['switch'], exclude: ['socket', 'outlet'] },
+  { key: 'socket', aliases: ['socket', 'sockets', 'outlet', 'plug point'], include: ['socket', 'outlet'], exclude: [] },
+  { key: 'mcb', aliases: ['mcb', 'mcbs', 'miniature circuit breaker', 'circuit breaker'], include: ['mcb', 'miniature circuit breaker', 'circuit breaker'], exclude: [] },
+  { key: 'distribution_board', aliases: ['distribution board', 'db board', 'distribution box'], include: ['distribution board', 'db board', 'distribution box'], exclude: [] },
+  { key: 'fan', aliases: ['ceiling fan', 'exhaust fan', 'pedestal fan', 'fan', 'fans', 'pankha', 'pankhe', 'pankho'], include: ['fan'], exclude: ['regulator', 'dimmer', 'controller', 'accessory', 'capacitor'] },
+  { key: 'wire', aliases: ['wire', 'wires', 'cable', 'cables', 'fr wire'], include: ['wire', 'cable'], exclude: [] },
 ];
 
+const GUJARATI_DIGITS = '૦૧૨૩૪૫૬૭૮૯';
+const DEVANAGARI_DIGITS = '०१२३४५६७८९';
+
+function replaceDigits(value) {
+  return value
+    .replace(/[૦-૯]/gu, (digit) => String(GUJARATI_DIGITS.indexOf(digit)))
+    .replace(/[०-९]/gu, (digit) => String(DEVANAGARI_DIGITS.indexOf(digit)));
+}
+
+export function detectCatalogueLanguage(value) {
+  const text = String(value || '');
+  if (/[\u0A80-\u0AFF]/u.test(text)) return 'gu';
+  if (/[\u0900-\u097F]/u.test(text)) return 'hi';
+  return 'en';
+}
+
+// A lexical normalizer: it maps supported product words and inflections, not
+// full questions, so new customer phrasing still follows the same pipeline.
 export function normaliseCatalogueText(value) {
-  return String(value || '')
-    .normalize('NFC')
-    .toLocaleLowerCase()
-    // Gujarati/Hindi inflections are mapped before intent and brand matching.
-    .replace(/\u0AAA\u0A82\u0A96(?:\u0ABE\u0AA8\u0AC0|\u0ABE\u0AA8\u0ACB|\u0ACB|\u0ABE)/gu, 'fan')
-    .replace(/\u092A\u0902\u0916(?:\u093E|\u0947|\u094B\u0902)?/gu, 'fan')
-    .replace(/\u0AB8\u0ACD\u0AB5(?:\u0AC0|\u0ABF)\u0A9A(?:\u0ACB|\u0ABE|\u0AC7)?/gu, 'switch')
-    .replace(/\u0938\u094D\u0935\u093F\u091A(?:\u094B\u0902|\u0947)?/gu, 'switch')
-    .replace(/\u0A97\u0ACD?\u0AB0\u0AC7\u0A9F\s*\u0AB5\u0ACD?\u0AB9\u0ABE\u0A87\u0A9F(?:\u0AA8\u0AC0)?/gu, 'greatwhite')
-    .replace(/great\s*white/g, 'greatwhite')
+  return replaceDigits(String(value || '').normalize('NFC').toLocaleLowerCase())
+    .replace(/\u0AAA\u0A82\u0A96(?:\u0ABE\u0AA8\u0AC0|\u0ABE\u0AA8\u0ACB|\u0ABE|\u0ACB)?/gu, ' fan ')
+    .replace(/\u092A\u0902\u0916(?:\u093E|\u0947|\u094B\u0902)?/gu, ' fan ')
+    .replace(/\b(?:pankha|pankhe|pankho)\b/gu, ' fan ')
+    .replace(/\u0AB8\u0ACD\u0AB5(?:\u0AC0|\u0ABF)\u0A9A(?:\u0ACB|\u0ABE|\u0AC7)?/gu, ' switch ')
+    .replace(/\u0938\u094D\u0935\u093F\u091A(?:\u094B\u0902|\u0947)?/gu, ' switch ')
+    .replace(/\u0A8F\u0AB2\u0A87\u0AA1\u0AC0/gu, ' led ')
+    .replace(/\u0AB2\u0ABE\u0A87\u0A9F(?:\u0ACB|\u0ACB\u0A82)?/gu, ' light ')
+    .replace(/\u0A8F\u0AAE\u0AB8\u0AC0\u0AAC\u0AC0/gu, ' mcb ')
+    .replace(/\u0AB5\u0ABE\u0AAF\u0AB0|\u0AA4\u0ABE\u0AB0/gu, ' wire ')
+    .replace(/\u0932\u093E\u0907\u091F(?:\u0947\u0902)?/gu, ' light ')
+    .replace(/\u090F\u092E\u0938\u0940\u092C\u0940/gu, ' mcb ')
+    .replace(/\u0935\u093E\u092F\u0930|\u0924\u093E\u0930/gu, ' wire ')
+    .replace(/\u0A97\u0ACD?\u0AB0\u0AC7\u0A9F\s*\u0AB5\u0ACD?\u0AB9\u0ABE\u0A87\u0A9F(?:\u0AA8\u0AC0)?/gu, ' greatwhite ')
+    .replace(/great\s*white/gu, 'greatwhite')
     .replace(/\bcopy\b/gu, ' ')
-    .replace(/[\-_/.]+/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/[\-_/.]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
     .trim();
 }
 
 function compact(value) {
-  return normaliseCatalogueText(value).replace(/\s/g, '');
+  return normaliseCatalogueText(value).replace(/\s/gu, '');
 }
 
 function normaliseSku(value) {
@@ -88,20 +66,15 @@ function normaliseSku(value) {
 }
 
 function extractSku(value) {
-  const raw = String(value || '');
-  const matches = raw.match(/\b[A-Za-z0-9]+(?:[-_/.][A-Za-z0-9]+)+\b|\b\d{3,}\s+[A-Za-z]{1,3}\b|\b\d{3,}[A-Za-z]{1,3}\b/g) || [];
-  const candidate = matches
-    .map((match) => normaliseSku(match))
-    .find((match) => /\d/.test(match) && match.length >= 4);
-  return candidate || null;
+  const matches = String(value || '').match(/\b[A-Za-z0-9]+(?:[-_/.][A-Za-z0-9]+)+\b|\b\d{3,}\s+[A-Za-z]{1,3}\b|\b\d{3,}[A-Za-z]{1,3}\b/g) || [];
+  return matches.map(normaliseSku).find((candidate) => /\d/.test(candidate) && candidate.length >= 4) || null;
 }
 
 function hasPhrase(haystack, phrase) {
   if (!phrase) return false;
-  if (/[^a-z0-9 ]/i.test(phrase)) return haystack.includes(phrase);
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const suffix = phrase.endsWith('ch') ? '(?:es|s)?' : '(?:s)?';
-  return new RegExp(`(?:^|\\s)${escaped}${suffix}(?:$|\\s)`, 'i').test(haystack);
+  return new RegExp(`(?:^|\\s)${escaped}${suffix}(?:$|\\s)`, 'iu').test(haystack);
 }
 
 function containsAny(haystack, values) {
@@ -110,47 +83,58 @@ function containsAny(haystack, values) {
 
 function productText(product) {
   return normaliseCatalogueText([
-    product.name,
-    product.sku,
-    product.model,
-    product.category,
-    product.brand,
-    product.size,
-    product.short_description,
-    product.description,
+    product.name, product.sku, product.model, product.category, product.brand, product.size,
+    product.short_description, product.description,
     ...(Array.isArray(product.specifications) ? product.specifications.map((item) => `${item?.name || ''} ${item?.value || ''}`) : []),
   ].join(' '));
 }
 
+function extractRating(normalised) {
+  const match = normalised.match(/\b(\d{1,4})\s*(a|amp(?:s)?|w|watt(?:s)?|v|volt(?:s)?)\b/iu);
+  if (!match) return null;
+  const unit = /^a|^amp/iu.test(match[2]) ? 'a' : /^w|^watt/iu.test(match[2]) ? 'w' : 'v';
+  return { value: Number(match[1]), unit, text: `${Number(match[1])}${unit}` };
+}
+
+function extractDimension(normalised) {
+  const match = normalised.match(/\b(\d{3,4})\s*(?:mm|m\s*m|\u090F\u092E\u090F\u092E|\u0AAE\u0ABF\u0AAE\u0AC0)\b/iu);
+  return match ? Number(match[1]) : null;
+}
+
+function extractQuantity(normalised, { dimension, rating }) {
+  const numbers = normalised.match(/\b\d{1,6}\b/gu) || [];
+  return numbers.map(Number).find((number) => number >= 2 && number !== dimension && number !== rating?.value) || null;
+}
+
+function fanSubtype(raw, normalised, type) {
+  if (type !== 'fan') return null;
+  if (/\b(?:ceiling|pankha|pankhe|pankho)\b/iu.test(normalised)
+    || /\u0AAA\u0A82\u0A96|\u092A\u0902\u0916/gu.test(raw)) return 'ceiling';
+  if (/\bpedestal\b/iu.test(normalised)) return 'pedestal';
+  if (/\bexhaust\b/iu.test(normalised)) return 'exhaust';
+  return null;
+}
+
 export function deriveCatalogueIntent(value) {
-  const raw = String(value || '').trim().slice(0, 180);
+  const raw = String(value || '').trim().slice(0, 240);
   const normalised = normaliseCatalogueText(raw);
-  const dimensionMatch = raw.match(/\b(\d{3,4})\s*(?:mm|m\.m\.|एमएम|મિમી)\b/iu);
-  // Gujarati/Hindi unit suffixes are not ASCII word characters. Keep this
-  // supplemental matcher so both `1200mm` and `1200 mm` remain equivalent.
-  const unicodeDimensionMatch = raw.match(/(\d{3,4})\s*(?:mm|m\.m\.|\u090F\u092E\u090F\u092E|\u0AAE\u0ABF\u0AAE\u0AC0)/iu);
-  const effectiveDimensionMatch = unicodeDimensionMatch || dimensionMatch;
+  const dimension = extractDimension(normalised);
+  const rating = extractRating(normalised);
   const extractedSku = extractSku(raw);
-  const sku = extractedSku && extractedSku !== `${effectiveDimensionMatch?.[1] || ''}MM` ? extractedSku : null;
-  const matches = INTENT_DEFINITIONS.filter((definition) => containsAny(normalised, definition.phrases));
-  // "LED TV" must be considered a television search, never a lighting search.
+  const sku = extractedSku && extractedSku !== `${dimension || ''}MM` ? extractedSku : null;
+  const matches = INTENT_DEFINITIONS.filter((definition) => containsAny(normalised, definition.aliases));
   const primary = matches.find((definition) => definition.key === 'television') || matches[0] || null;
   const terms = normalised.split(/[^\p{L}\p{N}]+/u)
-    .filter((term) => term.length > 1 && !STOP_WORDS.has(term))
-    .slice(0, 8);
+    .filter((term) => term.length > 1 && !STOP_WORDS.has(term) && !/^\d+$/u.test(term))
+    .slice(0, 10);
   const exclude = [...(primary?.exclude || [])];
-  if (primary?.key === 'switch' && !/\b(?:transfer|changeover|industrial)\b/i.test(normalised)) {
-    exclude.push('transfer switch', 'changeover');
-  }
+  if (primary?.key === 'switch' && !/\b(?:transfer|changeover|industrial)\b/iu.test(normalised)) exclude.push('transfer switch', 'changeover');
   return {
-    raw,
-    normalised,
-    sku,
-    dimension: effectiveDimensionMatch ? Number(effectiveDimensionMatch[1]) : null,
-    type: primary?.key || null,
-    include: primary?.include || [],
-    exclude,
-    terms,
+    raw, language: detectCatalogueLanguage(raw), normalised, sku,
+    modelTerms: terms.filter((term) => /[a-z]/iu.test(term) && !primary?.aliases.includes(term)),
+    dimension, rating, quantity: extractQuantity(normalised, { dimension, rating }),
+    type: primary?.key || null, include: primary?.include || [], exclude, terms,
+    fanSubtype: fanSubtype(raw, normalised, primary?.key || null),
     shouldSearch: Boolean(sku || primary || terms.some((term) => term.length >= 3)),
   };
 }
@@ -158,34 +142,30 @@ export function deriveCatalogueIntent(value) {
 export function productMatchesCatalogueIntent(product, intent) {
   const text = productText(product);
   if (intent.sku) return normaliseSku(product.sku) === intent.sku;
-  if (!intent.type) return intent.terms.some((term) => hasPhrase(text, term));
-  if (!containsAny(text, intent.include)) return false;
-  if (intent.dimension && !new RegExp(`\\b${intent.dimension}\\s*mm\\b`, 'i').test(text)) return false;
-  if (intent.type === 'fan' && /\b(ceiling|pankha)\b/i.test(intent.normalised)) {
-    // A category-only fan record is valid when no conflicting subtype is stored;
-    // explicit pedestal/table/exhaust records must never satisfy a ceiling-fan query.
-    if (containsAny(text, ['pedestal', 'table fan', 'exhaust fan', 'wall fan'])) return false;
-  }
-  return !containsAny(text, intent.exclude);
+  if (intent.type && !containsAny(text, intent.include)) return false;
+  if (intent.dimension && !new RegExp(`\\b${intent.dimension}\\s*mm\\b`, 'iu').test(text)) return false;
+  if (intent.rating && !new RegExp(`\\b${intent.rating.value}\\s*${intent.rating.unit}(?:mp(?:s)?|att(?:s)?|olt(?:s)?)?\\b`, 'iu').test(text)) return false;
+  if (intent.type === 'fan' && intent.fanSubtype === 'ceiling' && containsAny(text, ['pedestal', 'table fan', 'exhaust fan', 'wall fan'])) return false;
+  if (containsAny(text, intent.exclude)) return false;
+  return intent.type ? true : intent.terms.some((term) => hasPhrase(text, term));
 }
 
 function categoryMatchesIntent(category, intent) {
   const text = normaliseCatalogueText(category);
-  return Boolean(intent.type)
-    && containsAny(text, intent.include)
-    && !containsAny(text, intent.exclude);
+  const categoryAliases = intent.type === 'lighting' ? ['lighting'] : intent.include;
+  return Boolean(intent.type) && containsAny(text, [...intent.include, ...categoryAliases]) && !containsAny(text, intent.exclude);
 }
 
 export function rankCatalogueProducts(products, intent) {
-  const exactSku = intent.sku;
   return [...products]
     .filter((product) => productMatchesCatalogueIntent(product, intent))
     .map((product) => {
       const text = productText(product);
       let score = 0;
-      if (exactSku && normaliseSku(product.sku) === exactSku) score += 1000;
+      if (intent.sku && normaliseSku(product.sku) === intent.sku) score += 1000;
       if (intent.type && containsAny(text, intent.include)) score += 180;
-      if (intent.terms.some((term) => hasPhrase(normaliseCatalogueText(product.brand), term))) score += 110;
+      if (intent.dimension && new RegExp(`\\b${intent.dimension}\\s*mm\\b`, 'iu').test(text)) score += 120;
+      if (intent.rating && new RegExp(`\\b${intent.rating.value}\\s*${intent.rating.unit}`, 'iu').test(text)) score += 100;
       score += intent.terms.filter((term) => hasPhrase(text, term)).length * 20;
       if (product.stock_status === 'in_stock') score += 6;
       if (product.stock_status === 'limited') score += 3;
@@ -194,6 +174,22 @@ export function rankCatalogueProducts(products, intent) {
     .sort((left, right) => right.score - left.score || String(left.product.name || '').localeCompare(String(right.product.name || '')))
     .slice(0, MAX_RESULTS)
     .map(({ product }) => product);
+}
+
+function searchableFieldClause() {
+  return '(LOWER(CONCAT_WS(" ", p.name, p.sku, p.size, p.short_description, p.description, c.name, b.name)) LIKE ? OR EXISTS (SELECT 1 FROM product_specifications ps_match WHERE ps_match.product_id = p.id AND LOWER(CONCAT_WS(" ", ps_match.name, ps_match.value)) LIKE ?))';
+}
+
+function addSearchableFilter(clauses, params, value) {
+  clauses.push(searchableFieldClause());
+  const like = `%${value.toLocaleLowerCase()}%`;
+  params.push(like, like);
+}
+
+function addCollapsedSearchableFilter(clauses, params, value) {
+  clauses.push('(LOWER(REPLACE(CONCAT_WS(" ", p.name, p.sku, p.size, p.short_description, p.description, c.name, b.name), " ", "")) LIKE ? OR EXISTS (SELECT 1 FROM product_specifications ps_match WHERE ps_match.product_id = p.id AND LOWER(REPLACE(CONCAT_WS(" ", ps_match.name, ps_match.value), " ", "")) LIKE ?))');
+  const like = `%${value.toLocaleLowerCase().replace(/\s/gu, '')}%`;
+  params.push(like, like);
 }
 
 function catalogueWhere(intent, brandIds, categoryIds) {
@@ -212,24 +208,34 @@ function catalogueWhere(intent, brandIds, categoryIds) {
     params.push(intent.sku);
     return { clauses, params };
   }
+  // Constraints are applied before LIMIT so unrelated records cannot crowd
+  // out valid dimensions, ratings, brands, or product families.
+  if (intent.dimension) addCollapsedSearchableFilter(clauses, params, `${intent.dimension}mm`);
+  if (intent.rating) addCollapsedSearchableFilter(clauses, params, `${intent.rating.value}${intent.rating.unit}`);
   if (intent.include.length) {
-    const matches = intent.include.map(() => '(LOWER(CONCAT_WS(" ", p.name, p.sku, p.size, p.short_description, p.description, c.name)) LIKE ? OR EXISTS (SELECT 1 FROM product_specifications ps_match WHERE ps_match.product_id = p.id AND LOWER(CONCAT_WS(" ", ps_match.name, ps_match.value)) LIKE ?))');
-    clauses.push(`(${matches.join(' OR ')})`);
+    clauses.push(`(${intent.include.map(() => searchableFieldClause()).join(' OR ')})`);
     for (const term of intent.include) {
       const like = `%${term.toLocaleLowerCase()}%`;
       params.push(like, like);
     }
   } else if (intent.terms.length) {
-    const term = `%${intent.terms[0]}%`;
-    clauses.push('(LOWER(p.name) LIKE ? OR LOWER(p.sku) LIKE ? OR LOWER(p.short_description) LIKE ? OR LOWER(p.description) LIKE ?)');
-    params.push(term, term, term, term);
+    addSearchableFilter(clauses, params, intent.terms[0]);
   }
   for (const term of intent.exclude) {
+    clauses.push(`NOT ${searchableFieldClause()}`);
     const like = `%${term.toLocaleLowerCase()}%`;
-    clauses.push('NOT (LOWER(CONCAT_WS(" ", p.name, p.sku, p.size, p.short_description, p.description, c.name)) LIKE ? OR EXISTS (SELECT 1 FROM product_specifications ps_exclude WHERE ps_exclude.product_id = p.id AND LOWER(CONCAT_WS(" ", ps_exclude.name, ps_exclude.value)) LIKE ?))');
     params.push(like, like);
   }
   return { clauses, params };
+}
+
+function publicIntent(intent, { brandIds, categoryIds, candidateCount, matchedCount }) {
+  return {
+    language: intent.language, normalised: intent.normalised, type: intent.type, fanSubtype: intent.fanSubtype, sku: intent.sku, modelTerms: intent.modelTerms,
+    dimensionMm: intent.dimension, rating: intent.rating?.text || null, quantity: intent.quantity,
+    filters: { brandIds, categoryIds, include: intent.include, exclude: intent.exclude },
+    counts: { sqlCandidates: candidateCount, finalMatches: matchedCount },
+  };
 }
 
 export function createChatbotCatalogue({ query }) {
@@ -251,55 +257,48 @@ export function createChatbotCatalogue({ query }) {
   async function specificationsFor(products) {
     const ids = [...new Set(products.map((product) => Number(product.id)).filter(Number.isInteger))].slice(0, MAX_RESULTS);
     if (!ids.length) return products;
-    const rows = await query(
-      `SELECT product_id, name, value FROM product_specifications WHERE product_id IN (${ids.map(() => '?').join(',')}) ORDER BY product_id, id LIMIT ${MAX_RESULTS * MAX_SPECIFICATIONS}`,
-      ids,
-    );
+    const rows = await query(`SELECT product_id, name, value FROM product_specifications WHERE product_id IN (${ids.map(() => '?').join(',')}) ORDER BY product_id, id LIMIT ${MAX_RESULTS * MAX_SPECIFICATIONS}`, ids);
     const byProduct = new Map();
     for (const row of rows) {
       if (!row.name || !row.value) continue;
-      const current = byProduct.get(row.product_id) || [];
-      if (current.length < MAX_SPECIFICATIONS) current.push({ name: row.name, value: row.value });
-      byProduct.set(row.product_id, current);
+      const values = byProduct.get(row.product_id) || [];
+      if (values.length < MAX_SPECIFICATIONS) values.push({ name: row.name, value: row.value });
+      byProduct.set(row.product_id, values);
     }
     return products.map((product) => ({ ...product, specifications: byProduct.get(product.id) || [] }));
   }
 
-  async function find(text) {
+  async function findDetailed(text) {
     const intent = deriveCatalogueIntent(text);
-    if (!intent.shouldSearch) return [];
+    if (!intent.shouldSearch) return { intent: publicIntent(intent, { brandIds: [], categoryIds: [], candidateCount: 0, matchedCount: 0 }), products: [] };
     const { brands, categories } = await getVocabulary();
     const normalizedQuery = compact(intent.normalised);
-    const brandIds = brands
-      .filter((brand) => {
-        const name = compact(brand.name);
-        return name.length > 2 && (normalizedQuery.includes(name) || name.includes(normalizedQuery));
-      })
-      .map((brand) => brand.id);
-    const categoryIds = categories
-      .filter((category) => categoryMatchesIntent(category.name, intent))
-      .map((category) => category.id);
-    // An exact SKU is authoritative and must not be narrowed by inferred
-    // category/brand context from surrounding natural-language words.
+    const brandIds = brands.filter((brand) => {
+      const name = compact(brand.name);
+      return name.length > 2 && normalizedQuery.includes(name);
+    }).map((brand) => brand.id);
+    const categoryIds = categories.filter((category) => categoryMatchesIntent(category.name, intent)).map((category) => category.id);
     const { clauses, params } = catalogueWhere(intent, intent.sku ? [] : brandIds, intent.sku ? [] : categoryIds);
     const candidates = await query(
       `SELECT p.id, p.name, p.sku, p.size, p.price, p.price_on_request, p.stock_status,
-              COALESCE(primary_image.image_path, p.image) AS image,
-              c.name AS category, b.name AS brand
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       LEFT JOIN brands b ON b.id = p.brand_id
+              COALESCE(primary_image.image_path, p.image) AS image, c.name AS category, b.name AS brand
+       FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN brands b ON b.id = p.brand_id
        LEFT JOIN product_images primary_image ON primary_image.id = (
          SELECT pi.id FROM product_images pi WHERE pi.product_id = p.id
          ORDER BY pi.is_primary DESC, pi.display_order ASC, pi.id ASC LIMIT 1
-       )
-       WHERE ${clauses.join(' AND ')}
-       ORDER BY p.name ASC
-       LIMIT ${MAX_CANDIDATES}`,
+       ) WHERE ${clauses.join(' AND ')} ORDER BY p.name ASC LIMIT ${MAX_CANDIDATES}`,
       params,
     );
-    return specificationsFor(rankCatalogueProducts(candidates, intent));
+    // SQL already applies explicit brands before LIMIT. Keep this in-memory
+    // verification as a defence-in-depth guard before cards or Gemini context
+    // are produced from the final candidate set.
+    const requestedBrands = new Set(brands.filter((brand) => brandIds.includes(brand.id)).map((brand) => compact(brand.name)));
+    const verifiedCandidates = requestedBrands.size
+      ? candidates.filter((product) => requestedBrands.has(compact(product.brand)))
+      : candidates;
+    const products = await specificationsFor(rankCatalogueProducts(verifiedCandidates, intent));
+    return { intent: publicIntent(intent, { brandIds, categoryIds, candidateCount: candidates.length, matchedCount: products.length }), products };
   }
 
-  return { find, specificationsFor };
+  return { find: async (text) => (await findDetailed(text)).products, findDetailed, specificationsFor };
 }

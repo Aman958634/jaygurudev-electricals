@@ -137,6 +137,12 @@ test('Gujarati inflections and copied suffixes survive the complete dimension, b
   assert.deepEqual(rankCatalogueProducts(catalogue, intent).map((product) => product.sku), ['FAN-1200', 'VG-AIRWIZ', 'VG-INSIGHT-G', 'VG-ROMANZA']);
 });
 
+test('Gujarati fan wording carries a ceiling-fan subtype and rejects table or pedestal variants', () => {
+  const intent = deriveCatalogueIntent('\u0AAE\u0ABE\u0AB0\u0AC7 1200 mm \u0AA8\u0ACB \u0AAA\u0A82\u0A96\u0ACB \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7.');
+  assert.equal(intent.fanSubtype, 'ceiling');
+  assert.equal(productMatchesCatalogueIntent({ name: 'Pedestal Fan 1200 mm', category: 'Fans' }, intent), false);
+});
+
 test('Gujarati, Hindi, Roman Gujarati and Hinglish product wording map to the same product family', () => {
   assert.equal(deriveCatalogueIntent('મારે LED લાઇટ જોઈએ છે.').type, 'lighting');
   assert.equal(deriveCatalogueIntent('मुझे एमसीबी चाहिए').type, 'mcb');
@@ -148,4 +154,71 @@ test('ordinary greetings do not trigger catalogue matching and no match remains 
   assert.equal(deriveCatalogueIntent('Hello, how can you help?').shouldSearch, false);
   assert.deepEqual(results('solar inverter').map((product) => product.sku), []);
   assert.equal(productMatchesCatalogueIntent(catalogue[0], deriveCatalogueIntent('switch')), true);
+});
+
+test('complete multilingual pipeline applies dynamic filters before ranking for every supported customer query', async () => {
+  const products = [
+    { id: 2544, name: 'V-Guard INSIGHT-G Choco Gold Wood 1200 mm', sku: 'VG-INSIGHT-G', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard.jpg' },
+    { id: 9, name: 'Fan Regulator', sku: 'REG-5S', brand: 'V-Guard', category: 'Fan Regulators & Dimmers', stock_status: 'in_stock', image: '/uploads/regulator.jpg' },
+    { id: 1, name: 'GreatWhite 6A Switch', sku: 'GW-SW-6A', brand: 'GreatWhite', category: 'Switches', stock_status: 'in_stock', image: '/uploads/gw-switch.jpg' },
+    { id: 2, name: 'Altech Industrial Transfer Switch', sku: 'ALT-63A', brand: 'Altech', category: 'Switches', stock_status: 'in_stock', image: '/uploads/altech.jpg' },
+    { id: 3, name: 'LED Panel Light 12W', sku: 'LED-12W', brand: 'Lumina', category: 'Lighting', stock_status: 'in_stock', image: '/uploads/led.jpg' },
+    { id: 5, name: 'Polycab FR Wire 1.5 sq mm', sku: 'POLY-FR-15', brand: 'Polycab', category: 'Wires', stock_status: 'limited', image: '/uploads/wire.jpg' },
+    { id: 7, name: 'Altech MCB 16A', sku: 'MCB-16A', brand: 'Altech', category: 'Protection', stock_status: 'in_stock', image: '/uploads/mcb.jpg' },
+    { id: 347, name: 'FIANA 30A Time Delay Switch (Electronic)', sku: '20308-WH', brand: 'GreatWhite', category: 'Switches', stock_status: 'in_stock', image: '/uploads/20308.jpg' },
+    { id: 336, name: 'FIANA Down Light 2M (White Light)', sku: '20309-WH', brand: 'GreatWhite', category: 'Lighting', stock_status: 'in_stock', image: '/uploads/20309.jpg' },
+  ];
+  const calls = [];
+  const query = async (sql, params = []) => {
+    calls.push({ sql, params });
+    if (sql.includes('FROM brands')) return [{ id: 1, name: 'GreatWhite' }, { id: 2, name: 'V-Guard' }, { id: 3, name: 'Polycab' }, { id: 4, name: 'Altech' }];
+    if (sql.includes('FROM categories')) return [{ id: 10, name: 'Fans' }, { id: 11, name: 'Switches' }, { id: 12, name: 'Lighting' }, { id: 13, name: 'Wires' }, { id: 14, name: 'Fan Regulators & Dimmers' }];
+    if (sql.includes('FROM products')) {
+      if (params.includes('20308WH')) return products.filter((product) => product.sku === '20308-WH');
+      if (params.includes('20309WH')) return products.filter((product) => product.sku === '20309-WH');
+      if (params.includes(10)) return products.filter((product) => ['VG-INSIGHT-G', 'REG-5S'].includes(product.sku));
+      if (params.includes(1)) return products.filter((product) => ['GW-SW-6A', 'ALT-63A'].includes(product.sku));
+      if (params.includes(11)) return products.filter((product) => product.sku === 'GW-SW-6A');
+      if (params.includes(3)) return products.filter((product) => product.sku === 'POLY-FR-15');
+      if (params.includes(12)) return products.filter((product) => product.sku === 'LED-12W');
+      if (params.some((value) => String(value).includes('mcb'))) return products.filter((product) => product.sku === 'MCB-16A');
+      return [];
+    }
+    if (sql.includes('FROM product_specifications')) return [];
+    return [];
+  };
+  const retriever = createChatbotCatalogue({ query });
+  const checks = [
+    ['\u0AAE\u0ABE\u0AB0\u0AC7 1200 mm \u0AA8\u0ACB \u0AAA\u0A82\u0A96\u0ACB \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7.', 'VG-INSIGHT-G', 'gu'],
+    ['\u0AAE\u0ABE\u0AB0\u0AC7 \u0A97\u0ACD\u0AB0\u0AC7\u0A9F\u0AB5\u0ACD\u0AB9\u0ABE\u0A87\u0A9F\u0AA8\u0AC0 100 \u0AB8\u0ACD\u0AB5\u0AC0\u0A9A \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7.', 'GW-SW-6A', 'gu'],
+    ['\u0AAE\u0ABE\u0AB0\u0AC7 \u0A98\u0AB0 \u0AAE\u0ABE\u0A9F\u0AC7 \u0A8F\u0AB2\u0A87\u0AA1\u0AC0 \u0AB2\u0ABE\u0A87\u0A9F \u0A9C\u0ACB\u0A87\u0A8F \u0A9B\u0AC7.', 'LED-12W', 'gu'],
+    ['\u092E\u0941\u091D\u0947 1200 mm \u0915\u093E \u092A\u0902\u0916\u093E \u091A\u093E\u0939\u093F\u090F\u0964', 'VG-INSIGHT-G', 'hi'],
+    ['Mujhe ghar ke liye 1200mm fan chahiye.', 'VG-INSIGHT-G', 'en'],
+    ['Mare 1200 mm no pankho joie chhe.', 'VG-INSIGHT-G', 'en'],
+    ['Show me V-Guard ceiling fans.', 'VG-INSIGHT-G', 'en'],
+    ['Show me Polycab wires.', 'POLY-FR-15', 'en'],
+    ['Show me MCB products.', 'MCB-16A', 'en'],
+    ['Show me product SKU 20308-WH.', '20308-WH', 'en'],
+    ['Show me product SKU 20309-WH.', '20309-WH', 'en'],
+    ['I need a wholesale quotation for 100 switches.', 'GW-SW-6A', 'en'],
+  ];
+  for (const [question, expectedSku, language] of checks) {
+    const detail = await retriever.findDetailed(question);
+    assert.equal(detail.intent.language, language, question);
+    assert.ok(detail.products.some((product) => product.sku === expectedSku), question);
+    assert.equal(detail.intent.counts.finalMatches, detail.products.length, question);
+  }
+  const guFanIntent = deriveCatalogueIntent(checks[0][0]);
+  assert.equal(guFanIntent.dimension, 1200);
+  assert.equal(guFanIntent.type, 'fan');
+  const guSwitchIntent = deriveCatalogueIntent(checks[1][0]);
+  assert.equal(guSwitchIntent.quantity, 100);
+  const lastBrandQuery = calls.filter((call) => call.sql.includes('FROM products')).find((call) => call.params.includes(1));
+  assert.match(lastBrandQuery.sql, /p\.brand_id IN \(\?\)/u);
+  assert.ok(lastBrandQuery.params.some((value) => String(value).includes('%switch%')));
+  const fanQuery = calls.filter((call) => call.sql.includes('FROM products')).find((call) => call.params.includes(10));
+  assert.match(fanQuery.sql, /p\.category_id IN \(\?\)/u);
+  assert.ok(fanQuery.params.some((value) => String(value).includes('%1200mm%')));
+  const guSwitch = await retriever.findDetailed(`${checks[1][0]} Copy`);
+  assert.deepEqual(guSwitch.products.map((product) => product.brand), ['GreatWhite']);
 });
