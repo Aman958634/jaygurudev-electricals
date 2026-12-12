@@ -9,6 +9,18 @@ export function toSafeChatbotText(value) {
     .trim();
 }
 
+export function productCardLabels(product = {}) {
+  const availability = ({
+    in_stock: 'In stock',
+    limited: 'Limited availability',
+    out_of_stock: 'Out of stock',
+  })[product.stock_status] || 'Confirm availability';
+  const price = product.price_on_request || !Number(product.price)
+    ? 'Price on request'
+    : `₹${Number(product.price).toLocaleString('en-IN')}`;
+  return { availability, price };
+}
+
 export function safeChatbotResponse(payload) {
   const data = payload && typeof payload === 'object' && payload.data && typeof payload.data === 'object' ? payload.data : {};
   return {

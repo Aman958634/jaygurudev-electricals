@@ -12,6 +12,12 @@ const token = () => crypto.randomBytes(32).toString('hex');
 const limit = (value, fallback, max) => Math.max(1, Math.min(max, Number(value) || fallback));
 const languageFor = (text, preferred) => preferred || (/[઀-૿]/.test(text) ? 'gu' : /[ऀ-ॿ]/.test(text) ? 'hi' : 'en');
 const fallback = { en: 'I found matching catalogue results below. For electrical compatibility, please confirm ratings with a qualified electrician or our showroom.', hi: 'नीचे मिलते-जुलते उत्पाद हैं। विद्युत अनुकूलता के लिए योग्य इलेक्ट्रीशियन या हमारे शोरूम से रेटिंग की पुष्टि करें।', gu: 'નીચે મેળ ખાતા કેટલોગ ઉત્પાદનો છે. ઇલેક્ટ્રિકલ સુસંગતતા માટે લાયક ઇલેક્ટ્રિશિયન અથવા શોરૂમ સાથે રેટિંગની પુષ્ટિ કરો.' };
+// Keep deterministic fallbacks concise; a customer receives safety guidance only
+// when the question or verified product context actually calls for it.
+fallback.en = 'Here are the matching catalogue products.';
+fallback.hi = 'यहाँ मिलते-जुलते कैटलॉग उत्पाद हैं।';
+fallback.gu = 'અહીં મેળ ખાતા કેટલોગ પ્રોડક્ટ્સ છે.';
+
 async function settings(){ return (await queryOne('SELECT * FROM ai_chatbot_settings WHERE id=1')) || { enabled: 0, display_name: 'Jay Gurudev AI Assistant', default_language:'en', provider:'gemini', daily_limit:200, monthly_limit:3000, max_output_tokens:600 }; }
 function authorized(req, session){ return session && crypto.timingSafeEqual(Buffer.from(session.access_token), Buffer.from(String(req.headers['x-chat-session-token'] || 'x'.repeat(64)))); }
 function normaliseSearch(value){ return String(value||'').toLocaleLowerCase().replace(/great\s*white/g,'greatwhite').replace(/[\-_/.]+/g,' ').replace(/\s+/g,' ').trim(); }

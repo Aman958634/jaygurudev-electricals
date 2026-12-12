@@ -19,7 +19,9 @@ const INTENT_DEFINITIONS = [
     key: 'lighting',
     phrases: ['lighting', 'light', 'led', 'bulb', 'panel light', 'downlight', 'tube light', 'लाइट', 'बल्ब', 'लाइटिंग', 'લાઇટ', 'બલ્બ', 'લાઇટિંગ'],
     include: ['light', 'led', 'bulb', 'panel', 'downlight', 'tube'],
-    exclude: ['television', 'smart tv', 'led tv'],
+    // A lighting search must not leak representative LED switch/indicator
+    // hardware or televisions into cards before ranking applies its LIMIT.
+    exclude: ['television', 'smart tv', 'led tv', 'switch', 'socket', 'outlet', 'indicator'],
   },
   {
     key: 'switch',
@@ -49,7 +51,8 @@ const INTENT_DEFINITIONS = [
     key: 'fan',
     phrases: ['ceiling fan', 'exhaust fan', 'pedestal fan', 'fan', 'fans', 'pankha', 'पंखा', 'पंखे', 'પંખો', 'પંખા'],
     include: ['fan'],
-    exclude: [],
+    // Regulators and dimmers are fan accessories, not fans themselves.
+    exclude: ['regulator', 'dimmer', 'controller', 'accessory', 'capacitor'],
   },
   {
     key: 'wire',

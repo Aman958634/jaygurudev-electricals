@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Bot, LoaderCircle, MessageSquareText, Package, RotateCcw, Save, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { adminRequest } from './adminApi.js';
 import { resolveMediaUrl } from '../services/api.js';
-import { toSafeChatbotText } from '../components/chatbot/chatbotResponse.js';
+import { productCardLabels, toSafeChatbotText } from '../components/chatbot/chatbotResponse.js';
 
 const quickQuestions = [
   'Show me GreatWhite switches.',
@@ -26,7 +26,7 @@ function previewErrorMessage(error) {
 }
 
 function availabilityLabel(status) {
-  return ({ in_stock: 'In stock', limited: 'Limited availability', out_of_stock: 'Out of stock' })[status] || 'Confirm availability';
+  return productCardLabels({ stock_status: status }).availability;
 }
 
 function ProductPreviewCard({ product }) {
