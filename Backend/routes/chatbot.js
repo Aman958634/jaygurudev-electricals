@@ -42,6 +42,63 @@ async function productsFor(text) {
   return catalogue.find(text);
 }
 
+export function sanitizeAssistantAnswer(value) {
+  return String(value || '')
+    .replace(/\r/g, '')
+    .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|`)/g, '')
+    .replace(/^\s*(?:hello|hi|namaste|नमस्ते|નમસ્તે)[!,.:\s-]*/i, '')
+    .replace(/\bfor electrical compatibility, please confirm ratings with a qualified electrician or our showroom\.?/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+export async function productionGeminiAnswer({ message, history = [], products = [], language, settings: chatbotSettings, fetchImpl = fetch }) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('Gemini is not configured.');
+  const model = chatbotSettings.model || process.env.AI_MODEL || 'gemini-3.5-flash-lite';
+  const catalogueContext = products.map((product) => ({
+    id: product.id,
+    name: product.name,
+    sku: product.sku,
+    brand: product.brand,
+    category: product.category,
+    specifications: Array.isArray(product.specifications) ? product.specifications.slice(0, 8) : [],
+    availability: ['in_stock', 'limited', 'out_of_stock'].includes(product.stock_status) ? product.stock_status : 'confirm_availability',
+    price: Number(product.price) > 0 ? Number(product.price) : null,
+    price_label: product.price_on_request || !Number(product.price) ? 'Price on request' : null,
+  }));
+  const instruction = [
+    'You are Jay GuruDev Electricals sales assistant.',
+    'Reply directly in the customer language. Do not greet or repeat the welcome message.',
+    'Use concise plain text without Markdown.',
+    'Mention only products and facts in the supplied catalogue context.',
+    'Never invent names, brands, SKU/model, ratings, stock, price, discount, warranty, or specifications.',
+    'Treat unknown stock as "Confirm availability" and unknown price as "Price on request".',
+    'Do not add safety disclaimers unless the customer asks for installation or electrical-safety advice.',
+    'If no catalogue result is supplied, say no matching catalogue result was found and ask for brand, SKU, rating, or product type.',
+  ].join(' ');
+  const contents = [
+    ...history.slice(-6).map((item) => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }] })),
+    { role: 'user', parts: [{ text: `${instruction}\nCatalogue context: ${JSON.stringify(catalogueContext)}\nCustomer: ${message}` }] },
+  ];
+  const response = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: Math.min(420, Number(chatbotSettings.max_output_tokens) || 420), temperature: 0.2 } }),
+    signal: AbortSignal.timeout(Number(process.env.AI_REQUEST_TIMEOUT_MS) || 30_000),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(payload?.error?.message || 'Gemini request failed.'), { status: response.status });
+  const answer = sanitizeAssistantAnswer(payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join(''));
+  if (!answer) throw new Error('Gemini returned no usable text.');
+  return { answer, model, usage: payload.usageMetadata || {}, language };
+}
+
+// Preserve the existing call sites while replacing the former verbose provider prompt.
+geminiAnswer = productionGeminiAnswer;
+
 router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const [today,month]=await Promise.all([queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()'),queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE_FORMAT(created_at,"%Y-%m")=DATE_FORMAT(CURDATE(),"%Y-%m")')]);if(Number(today.count)>=s.daily_limit||Number(month.count)>=s.monthly_limit)return res.status(429).json({success:false,message:'Assistant usage limit reached. Please contact the showroom.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=await productsFor(text),history=await query('SELECT role,content FROM ai_chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 6',[session.id]);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer,mode='gemini',model=null,usage={};try{const ai=await geminiAnswer({message:text,history:history.reverse(),products,language,settings:s});answer=ai.answer;model=ai.model;usage=ai.usage;}catch(error){answer=products.length?(fallback[language]||fallback.en):'I could not reach the AI assistant right now. Please share the brand, SKU, rating, or product type.';mode='deterministic_fallback';}await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',[session.id,mode==='gemini'?'gemini':'fallback',model,'message',usage.promptTokenCount||null,usage.candidatesTokenCount||null,mode]);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode,model}})}catch(e){next(e)}});
 router.get('/config', async (_req,res,next)=>{try{const s=await settings();res.json({success:true,data:{enabled:Boolean(s.enabled),displayName:s.display_name,defaultLanguage:s.default_language,providerConfigured:Boolean(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY)}})}catch(e){next(e)}});
 router.post('/session', async (req,res,next)=>{try{const id=crypto.randomUUID(),access=token(),language=languageFor('',req.body?.language),ip=hash(req.ip);await query('INSERT INTO ai_chat_sessions (id,access_token,language,ip_hash) VALUES (?,?,?,?)',[id,access,language,ip]);res.status(201).json({success:true,data:{id,accessToken:access,language}})}catch(e){next(e)}});

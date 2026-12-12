@@ -78,7 +78,9 @@ function compact(value) {
 function hasPhrase(haystack, phrase) {
   if (!phrase) return false;
   if (/[^a-z0-9 ]/i.test(phrase)) return haystack.includes(phrase);
-  return new RegExp(`(?:^|\\s)${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|\\s)`, 'i').test(haystack);
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const suffix = phrase.endsWith('ch') ? '(?:es|s)?' : '(?:s)?';
+  return new RegExp(`(?:^|\\s)${escaped}${suffix}(?:$|\\s)`, 'i').test(haystack);
 }
 
 function containsAny(haystack, values) {
@@ -106,7 +108,7 @@ export function deriveCatalogueIntent(value) {
   // Treat only model-like identifiers as SKU candidates. A natural-language
   // phrase must not become a bogus exact SKU just because spaces were removed.
   const sku = /^[A-Z0-9][A-Z0-9-]{2,}$/i.test(skuCandidate)
-    && (/[0-9]/.test(skuCandidate) || skuCandidate.includes('-'))
+    && (/[0-9]/.test(skuCandidate) || (!/\s/.test(raw) && skuCandidate.includes('-')))
     ? skuCandidate
     : null;
   const matches = INTENT_DEFINITIONS.filter((definition) => containsAny(normalised, definition.phrases));
@@ -132,7 +134,19 @@ export function productMatchesCatalogueIntent(product, intent) {
   if (intent.sku) return compact(product.sku) === compact(intent.sku);
   if (!intent.type) return intent.terms.some((term) => hasPhrase(text, term));
   if (!containsAny(text, intent.include)) return false;
+  if (intent.type === 'fan' && /\b(ceiling|pankha)\b/i.test(intent.normalised)) {
+    // A category-only fan record is valid when no conflicting subtype is stored;
+    // explicit pedestal/table/exhaust records must never satisfy a ceiling-fan query.
+    if (containsAny(text, ['pedestal', 'table fan', 'exhaust fan', 'wall fan'])) return false;
+  }
   return !containsAny(text, intent.exclude);
+}
+
+function categoryMatchesIntent(category, intent) {
+  const text = normaliseCatalogueText(category);
+  return Boolean(intent.type)
+    && containsAny(text, intent.include)
+    && !containsAny(text, intent.exclude);
 }
 
 export function rankCatalogueProducts(products, intent) {
@@ -155,12 +169,16 @@ export function rankCatalogueProducts(products, intent) {
     .map(({ product }) => product);
 }
 
-function catalogueWhere(intent, brandIds) {
+function catalogueWhere(intent, brandIds, categoryIds) {
   const clauses = ['p.is_active = 1'];
   const params = [];
   if (brandIds.length) {
     clauses.push(`p.brand_id IN (${brandIds.map(() => '?').join(',')})`);
     params.push(...brandIds);
+  }
+  if (intent.type && categoryIds.length) {
+    clauses.push(`p.category_id IN (${categoryIds.map(() => '?').join(',')})`);
+    params.push(...categoryIds);
   }
   if (intent.sku) {
     clauses.push('(UPPER(p.sku) = ? OR REPLACE(UPPER(p.sku), " ", "") = ?)');
@@ -223,7 +241,7 @@ export function createChatbotCatalogue({ query }) {
   async function find(text) {
     const intent = deriveCatalogueIntent(text);
     if (!intent.shouldSearch) return [];
-    const { brands } = await getVocabulary();
+    const { brands, categories } = await getVocabulary();
     const normalizedQuery = compact(intent.normalised);
     const brandIds = brands
       .filter((brand) => {
@@ -231,7 +249,10 @@ export function createChatbotCatalogue({ query }) {
         return name.length > 2 && (normalizedQuery.includes(name) || name.includes(normalizedQuery));
       })
       .map((brand) => brand.id);
-    const { clauses, params } = catalogueWhere(intent, brandIds);
+    const categoryIds = categories
+      .filter((category) => categoryMatchesIntent(category.name, intent))
+      .map((category) => category.id);
+    const { clauses, params } = catalogueWhere(intent, brandIds, categoryIds);
     const candidates = await query(
       `SELECT p.id, p.name, p.sku, p.size, p.price, p.price_on_request, p.stock_status,
               COALESCE(primary_image.image_path, p.image) AS image,

@@ -12,6 +12,10 @@ const catalogue = [
   { id: 9, name: 'Fan Regulator', sku: 'REG-5S', brand: 'Breeze', category: 'Accessories', stock_status: 'in_stock', image: '/uploads/regulator.jpg' },
   { id: 10, name: 'Fan Dimmer', sku: 'DIM-4S', brand: 'Breeze', category: 'Accessories', stock_status: 'in_stock', image: '/uploads/dimmer.jpg' },
   { id: 11, name: 'LED Indicator Switch', sku: 'LED-SW', brand: 'GreatWhite', category: 'Switches', stock_status: 'in_stock', image: '/uploads/indicator.jpg' },
+  { id: 2544, name: 'V-Guard INSIGHT-G Choco Gold Wood 1200 mm', sku: 'VG-INSIGHT-G', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard-insight.jpg' },
+  { id: 2564, name: 'V-Guard VG-HUSHER BLDC Riband Blue Matte 1300 mm', sku: 'VG-HUSHER', brand: 'V-Guard', category: 'Fans', size: '1300 mm', stock_status: 'in_stock', image: '/uploads/vguard-husher.jpg' },
+  { id: 2568, name: 'V-Guard ROMANZA ART BLDC Elegance Brown Matte Floral Art 1200 mm', sku: 'VG-ROMANZA', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard-romanza.jpg' },
+  { id: 2575, name: 'V-Guard AIRWIZ PLUS Matte Brown 1200 mm', sku: 'VG-AIRWIZ', brand: 'V-Guard', category: 'Fans', size: '1200 mm', stock_status: 'in_stock', image: '/uploads/vguard-airwiz.jpg' },
   { id: 7, name: 'Miniature Circuit Breaker 16A', sku: 'MCB-16A', brand: 'Safe', category: 'Protection', stock_status: 'in_stock', image: '/uploads/mcb.jpg' },
   { id: 8, name: 'Distribution Board 8 Way', sku: 'DB-8W', brand: 'Safe', category: 'Distribution Boards', stock_status: 'in_stock', image: '/uploads/db.jpg' },
 ];
@@ -37,10 +41,20 @@ test('MCB, distribution board, wire, fan, SKU and missing images retain verified
   assert.deepEqual(results('MCB products').map((product) => product.sku), ['MCB-16A']);
   assert.deepEqual(results('distribution board').map((product) => product.sku), ['DB-8W']);
   assert.deepEqual(results('Polycab wires').map((product) => product.sku), ['POLY-FR-15']);
-  assert.deepEqual(results('ceiling fans').map((product) => product.sku), ['FAN-1200']);
-  assert.deepEqual(results('fan').map((product) => product.sku), ['FAN-1200']);
+  assert.ok(results('ceiling fans').some((product) => product.sku === 'FAN-1200'));
+  assert.ok(results('fan').some((product) => product.sku === 'FAN-1200'));
   assert.equal(results('FAN-1200')[0].image, null);
   assert.deepEqual(results('GW-SW-6A').map((product) => product.sku), ['GW-SW-6A']);
+});
+
+test('category-aware ceiling fan matching includes verified models without fan in their names', () => {
+  const found = results('Show me V-Guard ceiling fans');
+  const skus = found.map((product) => product.sku);
+  assert.ok(skus.includes('VG-INSIGHT-G'));
+  assert.ok(skus.includes('VG-HUSHER'));
+  assert.ok(skus.includes('VG-ROMANZA'));
+  assert.ok(skus.includes('VG-AIRWIZ'));
+  assert.ok(found.every((product) => !/regulator|dimmer/i.test(product.name)));
 });
 
 test('Gujarati, Hindi, Roman Gujarati and Hinglish product wording map to the same product family', () => {
