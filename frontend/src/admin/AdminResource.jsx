@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { resolveMediaUrl } from "../services/api.js";
 import { adminRequest } from "./adminApi.js";
 import { getImagePath } from "./adminResources.js";
@@ -28,33 +28,39 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [filters, setFilters] = useState({ brand: "", category: "", stock_status: "", status: "" });
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [pagination, setPagination] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [editorLoading, setEditorLoading] = useState(false);
   const [filePreviews, setFilePreviews] = useState({});
   const loadSequence = useRef(0);
 
-  async function load() {
+  async function load(signal) {
     const sequence = ++loadSequence.current;
     setLoading(true);
     setError("");
     try {
-      const listEndpoint = resource === "brands"
-        ? `${config.listEndpoint}?page=${page}&limit=20&search=${encodeURIComponent(search.trim())}`
-        : config.listEndpoint;
-      const results = await Promise.all([
-        adminRequest(token, listEndpoint),
-        ...(resource === "products"
-          ? [adminRequest(token, "/categories/admin/list"), adminRequest(token, "/brands/admin/list")]
-          : []),
-      ]);
-      if (sequence !== loadSequence.current) return;
-      setRows(results[0].data || []);
-      setPagination(resource === "brands" ? results[0].pagination || null : null);
+      const params = new URLSearchParams();
       if (resource === "products") {
-        setLookups({ categories: results[1].data || [], brands: results[2].data || [] });
+        params.set("page", String(page));
+        params.set("limit", String(pageSize));
+        if (debouncedSearch) params.set("search", debouncedSearch);
+        Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
+      } else if (resource === "brands") {
+        params.set("page", String(page));
+        params.set("limit", "20");
+        if (debouncedSearch) params.set("search", debouncedSearch);
       }
+      const listEndpoint = params.size ? `${config.listEndpoint}?${params.toString()}` : config.listEndpoint;
+      const results = await adminRequest(token, listEndpoint, { signal });
+      if (sequence !== loadSequence.current) return;
+      setRows(results.data || []);
+      setPagination(["brands", "products"].includes(resource) ? results.pagination || null : null);
     } catch (requestError) {
+      if (requestError.name === "AbortError") return;
       if (sequence !== loadSequence.current) return;
       setError(requestError.message);
     } finally {
@@ -63,25 +69,50 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
   }
 
   useEffect(() => {
-    load();
-  }, [config.listEndpoint, token, resource, page, search]);
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
-  function openEditor(row) {
+  useEffect(() => {
+    const controller = new AbortController();
+    load(controller.signal);
+    return () => controller.abort();
+  }, [config.listEndpoint, token, resource, page, pageSize, debouncedSearch, filters]);
+
+  useEffect(() => {
+    if (resource !== "products") return undefined;
+    const controller = new AbortController();
+    Promise.all([
+      adminRequest(token, "/categories/admin/list", { signal: controller.signal }),
+      adminRequest(token, "/brands/admin/list", { signal: controller.signal }),
+    ]).then(([categories, brands]) => {
+      if (!controller.signal.aborted) setLookups({ categories: categories.data || [], brands: brands.data || [] });
+    }).catch((requestError) => {
+      if (!controller.signal.aborted && requestError.name !== "AbortError") setError(requestError.message);
+    });
+    return () => controller.abort();
+  }, [resource, token]);
+
+  async function openEditor(row) {
     setFilePreviews({});
     setEditing(row);
+    if (resource !== "products" || !row?.id) return;
+    setEditorLoading(true);
+    try {
+      const result = await adminRequest(token, `/products/admin/${row.id}`);
+      setEditing(result.data || row);
+    } catch (requestError) {
+      setError(requestError.message);
+      setEditing(null);
+    } finally {
+      setEditorLoading(false);
+    }
   }
 
   function closeEditor() {
     setFilePreviews({});
     setEditing(null);
   }
-
-  const filteredRows = useMemo(() => {
-    if (resource === "brands") return rows;
-    const term = search.trim().toLocaleLowerCase();
-    if (!term) return rows;
-    return rows.filter((row) => Object.values(row).some((value) => String(value ?? "").toLocaleLowerCase().includes(term)));
-  }, [rows, search, resource]);
 
   async function save(event) {
     event.preventDefault();
@@ -136,11 +167,15 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
       // Page copy has no upload field. Sending it as multipart leaves req.body
       // empty because the pages API intentionally accepts JSON only.
       const body = hasFileFields ? payload : JSON.stringify(Object.fromEntries(payload.entries()));
-      await adminRequest(token, path, { method: isEditing ? "PUT" : "POST", body });
+      const result = await adminRequest(token, path, { method: isEditing ? "PUT" : "POST", body });
       setEditing(null);
       setFilePreviews({});
       setNotice(`${singularTitle} saved.`);
-      await load();
+      if (isEditing && result.data) {
+        setRows((currentRows) => currentRows.map((row) => row.id === result.data.id ? { ...row, ...result.data } : row));
+      } else {
+        await load();
+      }
       onChanged();
     } catch (requestError) {
       setError(requestError.message);
@@ -174,23 +209,30 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
         <div className="admin-page-actions">{resource === "products" && <button className="admin-button admin-button--quiet" onClick={onBulkImport}><Upload size={17} /> Bulk Import</button>}<button className="admin-button admin-button--primary" onClick={() => openEditor({})}><Plus size={17} /> Add {singularTitle}</button></div>
       </div>
       {notice && <div className="admin-alert admin-alert--success">{notice}</div>}
-      {error && <div className="admin-alert admin-alert--error" role="alert">{error}</div>}
+      {error && <div className="admin-alert admin-alert--error" role="alert"><span>{error}</span><button type="button" className="admin-button admin-button--quiet" onClick={() => load()}>Retry</button></div>}
       <div className="admin-table-tools">
         <label className="admin-search"><Search size={17} /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={`Search ${config.title.toLowerCase()}...`} /></label>
-        <span>{pagination?.total ?? filteredRows.length} items</span>
+        {resource === "products" && <div className="admin-product-filters">
+          <select aria-label="Filter products by brand" value={filters.brand} onChange={(event) => { setFilters((current) => ({ ...current, brand: event.target.value })); setPage(1); }}><option value="">All brands</option>{lookups.brands.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select>
+          <select aria-label="Filter products by category" value={filters.category} onChange={(event) => { setFilters((current) => ({ ...current, category: event.target.value })); setPage(1); }}><option value="">All categories</option>{lookups.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
+          <select aria-label="Filter products by stock" value={filters.stock_status} onChange={(event) => { setFilters((current) => ({ ...current, stock_status: event.target.value })); setPage(1); }}><option value="">All stock</option><option value="in_stock">In stock</option><option value="limited">Limited</option><option value="out_of_stock">Out of stock</option><option value="price_on_request">Price on request</option></select>
+          <select aria-label="Filter products by status" value={filters.status} onChange={(event) => { setFilters((current) => ({ ...current, status: event.target.value })); setPage(1); }}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          <select aria-label="Products per page" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}><option value="25">25 / page</option><option value="50">50 / page</option><option value="100">100 / page</option></select>
+        </div>}
+        <span>{pagination?.total ?? rows.length} items</span>
       </div>
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead><tr>{config.columns.map((column) => <th key={column.key}>{column.label}</th>)}<th className="admin-actions-heading">Actions</th></tr></thead>
           <tbody>
-            {loading ? <tr><td className="admin-table-message" colSpan={config.columns.length + 1}>Loading {config.title.toLowerCase()}...</td></tr>
-              : filteredRows.length ? filteredRows.map((row) => (
+            {loading ? Array.from({ length: resource === "products" ? 8 : 5 }, (_, index) => <tr className="admin-table-skeleton" key={index}>{config.columns.map((column) => <td key={column.key}><span /></td>)}<td><span /></td></tr>)
+              : rows.length ? rows.map((row) => (
                 <tr key={row.id}>
                   {config.columns.map((column) => (
                     <td key={column.key}>
                       {column.key === "image" || column.key === "logo_url"
                         ? getImagePath(resource, row)
-                          ? <img className={`admin-table-image${resource === "brands" ? " admin-table-image--logo" : ""}`} src={resolveMediaUrl(getImagePath(resource, row))} alt={resource === "brands" ? `${row.name} logo` : ""} />
+                          ? <img loading="lazy" decoding="async" className={`admin-table-image${resource === "brands" ? " admin-table-image--logo" : ""}`} src={resolveMediaUrl(getImagePath(resource, row))} alt={resource === "brands" ? `${row.name} logo` : ""} />
                           : <span className="admin-image-placeholder"><ImagePlus size={17} /></span>
                         : displayValue(row[column.key] ?? (column.key === "category_name" ? row.category : column.key === "brand_name" ? row.brand : undefined), column.key)}
                     </td>
@@ -205,8 +247,8 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
           </tbody>
         </table>
       </div>
-      {resource === "brands" && pagination?.totalPages > 1 && (
-        <nav className="admin-pagination" aria-label="Brand pages">
+      {["brands", "products"].includes(resource) && pagination?.totalPages > 1 && (
+        <nav className="admin-pagination" aria-label={`${config.title} pages`}>
           <button className="admin-button admin-button--quiet" type="button" disabled={loading || page <= 1} onClick={() => setPage((currentPage) => currentPage - 1)}>Previous</button>
           <span>Page {page} of {pagination.totalPages}</span>
           <button className="admin-button admin-button--quiet" type="button" disabled={loading || page >= pagination.totalPages} onClick={() => setPage((currentPage) => currentPage + 1)}>Next</button>
@@ -217,7 +259,7 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
           <section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-form-title">
             <header className="admin-modal-header"><div><span className="admin-eyebrow">MANAGE CONTENT</span><h2 id="admin-form-title">{editing.id ? "Edit" : "Add"} {singularTitle}</h2></div><button className="admin-icon-button" aria-label="Close" onClick={closeEditor}><X size={20} /></button></header>
             {error && <div className="admin-alert admin-alert--error" role="alert">{error}</div>}
-            <form className="admin-form" onSubmit={save}>
+            {editorLoading ? <div className="admin-table-message">Loading product details...</div> : <form className="admin-form" onSubmit={save}>
               {config.fields.map((field) => {
                 const current = editing[field.previewField || field.name];
                 const value = field.name === "specifications"
@@ -231,8 +273,8 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
                       <span>{field.label}</span>
                       {(preview?.dataUrl || currentImage) && (
                         <div className="admin-upload-preview">
-                          <img className={`admin-form-preview${resource === "brands" ? " admin-form-preview--logo" : ""}`} src={preview?.dataUrl || currentImage} alt={`${editing.name || singularTitle} logo preview`} />
-                          <small>{preview ? `Preview: ${preview.name} (not saved yet)` : "Current uploaded logo"}</small>
+                          <img className={`admin-form-preview${resource === "brands" ? " admin-form-preview--logo" : ""}`} src={preview?.dataUrl || currentImage} alt={`${editing.name || singularTitle} image preview`} />
+                          <small>{preview ? `Preview: ${preview.name} (not saved yet)` : "Current saved image"}</small>
                         </div>
                       )}
                       <input
@@ -252,7 +294,7 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
                             return;
                           }
                           if (file.size > 5 * 1024 * 1024) {
-                            setError("Brand logo must be 5 MB or smaller.");
+                            setError(`${field.label} must be 5 MB or smaller.`);
                             event.target.value = "";
                             setFilePreviews((currentPreviews) => {
                               const next = { ...currentPreviews };
@@ -262,7 +304,7 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
                             return;
                           }
                           if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                            setError("Choose a JPG, PNG, or WEBP image for the brand logo.");
+                            setError(`Choose a JPG, PNG, or WEBP image for ${field.label.toLowerCase()}.`);
                             event.target.value = "";
                             setFilePreviews((currentPreviews) => {
                               const next = { ...currentPreviews };
@@ -303,7 +345,7 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
                 return <label className="admin-field" key={field.name}><span>{field.label}</span><input name={field.name} type={field.type || "text"} step={field.step} placeholder={field.placeholder} defaultValue={value} required={field.required} /></label>;
               })}
               <div className="admin-form-actions"><button type="button" className="admin-button admin-button--quiet" onClick={closeEditor}>Cancel</button><button type="submit" className="admin-button admin-button--primary" disabled={busy}>{busy ? "Saving..." : "Save changes"}</button></div>
-            </form>
+            </form>}
           </section>
         </div>
       )}

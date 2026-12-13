@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { body, validationResult } from 'express-validator';
-import { query, queryOne } from '../config/db.js';
+import pool, { query, queryOne } from '../config/db.js';
 import slugify from '../utils/slugify.js';
 import { upload, validateImageContent } from '../middleware/upload.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -8,6 +8,12 @@ import { mergePresentationSpecifications, toFrontendProduct } from '../utils/pro
 import { logAdminActivity } from '../services/activityLog.js';
 import { hasProductDisplayOrder } from '../utils/productSchema.js';
 import { productInsertValues, productNewestOrder } from '../utils/productOrdering.js';
+import {
+  adminProductListPagination,
+  adminProductListParams,
+  buildAdminProductListQuery,
+} from '../services/adminProductList.js';
+import { primaryReplacementPlan } from '../services/productImageSync.js';
 
 const router = Router();
 
@@ -145,19 +151,46 @@ router.get('/', async (req, res, next) => {
 
 router.get('/admin/list', requireAuth, async (req, res, next) => {
   try {
-    const products = await query(
-      `SELECT p.*, c.name AS category_name, c.slug AS category_slug, b.name AS brand_name, b.logo_url AS brand_logo_url
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       LEFT JOIN brands b ON b.id = p.brand_id
-       ORDER BY p.created_at DESC`,
-    );
-    const data = await Promise.all(products.map(async (product) => {
-      const images = await query('SELECT id, image_path, is_primary, display_order FROM product_images WHERE product_id = ? ORDER BY display_order ASC, id ASC', [product.id]);
-      const specifications = await query('SELECT id, name, value FROM product_specifications WHERE product_id = ? ORDER BY name ASC', [product.id]);
-      return toFrontendProduct(product, images, specifications);
-    }));
-    return res.json({ success: true, data });
+    const input = adminProductListParams(req.query);
+    const hasDisplayOrder = await hasProductDisplayOrder();
+    const statement = buildAdminProductListQuery(input, { hasDisplayOrder });
+    const pagination = adminProductListPagination(input, 0);
+    const [products, totalRow] = await Promise.all([
+      query(statement.listSql, [...statement.values, input.limit, pagination.offset]),
+      queryOne(statement.countSql, statement.values),
+    ]);
+    return res.json({
+      success: true,
+      data: products,
+      pagination: adminProductListPagination(input, totalRow?.total),
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+async function productDetails(productId, { includeInactive = false } = {}) {
+  const product = await queryOne(
+    `SELECT p.*, c.name AS category_name, c.slug AS category_slug, b.name AS brand_name, b.logo_url AS brand_logo_url
+     FROM products p
+     LEFT JOIN categories c ON c.id = p.category_id
+     LEFT JOIN brands b ON b.id = p.brand_id
+     WHERE p.id = ?${includeInactive ? '' : ' AND p.is_active = 1'}`,
+    [productId],
+  );
+  if (!product) return null;
+  const [images, specs] = await Promise.all([
+    query('SELECT id, image_path, is_primary, display_order FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, display_order ASC, id ASC', [product.id]),
+    query('SELECT id, name, value FROM product_specifications WHERE product_id = ? ORDER BY name ASC', [product.id]),
+  ]);
+  return toFrontendProduct(product, images, specs);
+}
+
+router.get('/admin/:id', requireAuth, async (req, res, next) => {
+  try {
+    const product = await productDetails(req.params.id, { includeInactive: true });
+    if (!product) return res.status(404).json({ success: false, message: 'Product not found.' });
+    return res.json({ success: true, data: product });
   } catch (error) {
     return next(error);
   }
@@ -165,26 +198,11 @@ router.get('/admin/list', requireAuth, async (req, res, next) => {
 
 router.get('/:id', async (req, res, next) => {
   try {
-    const product = await queryOne(
-      `SELECT p.*, c.name AS category_name, c.slug AS category_slug, b.name AS brand_name, b.logo_url AS brand_logo_url
-       FROM products p
-       LEFT JOIN categories c ON c.id = p.category_id
-       LEFT JOIN brands b ON b.id = p.brand_id
-       WHERE p.id = ? AND p.is_active = 1`,
-      [req.params.id],
-    );
-
+    const product = await productDetails(req.params.id);
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found.' });
     }
-
-    const images = await query('SELECT * FROM product_images WHERE product_id = ? ORDER BY display_order ASC, id ASC', [product.id]);
-    const specs = await query('SELECT * FROM product_specifications WHERE product_id = ? ORDER BY name ASC', [product.id]);
-
-    return res.json({
-      success: true,
-      data: toFrontendProduct(product, images, specs),
-    });
+    return res.json({ success: true, data: product });
   } catch (error) {
     next(error);
   }
@@ -372,22 +390,41 @@ router.put('/:id', requireAuth, upload.array('images', 12), validateImageContent
     }
 
     if (req.files && req.files.length) {
-      const existingImages = await query(
-        'SELECT id, display_order FROM product_images WHERE product_id = ? ORDER BY display_order DESC, id DESC LIMIT 1',
-        [req.params.id],
-      );
-      const nextOrder = existingImages.length ? Number(existingImages[0].display_order) + 1 : 0;
-      for (let index = 0; index < req.files.length; index += 1) {
-        const file = req.files[index];
-        await query(
-          'INSERT INTO product_images (product_id, image_path, is_primary, display_order) VALUES (?, ?, ?, ?)',
-          [req.params.id, `/uploads/${file.filename}`, existingImages.length === 0 && index === 0 ? 1 : 0, nextOrder + index],
+      // A file selected in the product editor is a replacement for the
+      // canonical image.  Keep the existing gallery rows, but switch the
+      // primary pointer and product.image together so every consumer resolves
+      // the same new asset.  Multer has already persisted and validated files;
+      // a database failure leaves prior references untouched.
+      const connection = await pool.getConnection();
+      try {
+        await connection.beginTransaction();
+        await connection.execute('SELECT id FROM products WHERE id = ? FOR UPDATE', [req.params.id]);
+        const [lastRows] = await connection.execute(
+          'SELECT display_order FROM product_images WHERE product_id = ? ORDER BY display_order DESC, id DESC LIMIT 1 FOR UPDATE',
+          [req.params.id],
         );
+        const replacement = primaryReplacementPlan(req.files, lastRows[0]?.display_order ?? -1);
+
+        await connection.execute('UPDATE product_images SET is_primary = 0 WHERE product_id = ?', [req.params.id]);
+        for (const image of replacement.images) {
+          await connection.execute(
+            'INSERT INTO product_images (product_id, image_path, is_primary, display_order) VALUES (?, ?, ?, ?)',
+            [req.params.id, image.imagePath, image.isPrimary, image.displayOrder],
+          );
+        }
+        await connection.execute('UPDATE products SET image = ? WHERE id = ?', [replacement.primaryPath, req.params.id]);
+        await connection.commit();
+      } catch (error) {
+        await connection.rollback().catch(() => {});
+        throw error;
+      } finally {
+        connection.release();
       }
     }
 
     await logAdminActivity(req.admin.id, 'update', 'product', req.params.id);
-    return res.json({ success: true, message: 'Product updated.' });
+    const updated = await productDetails(req.params.id, { includeInactive: true });
+    return res.json({ success: true, message: 'Product updated.', data: updated });
   } catch (error) {
     next(error);
   }

@@ -36,7 +36,7 @@ export const resourceConfigs = {
       { name: "display_order", label: "Display order", type: "number", step: "1" },
       { name: "is_active", label: "Active", type: "checkbox" },
       { name: "specifications", label: "Additional specifications (JSON array)", type: "textarea", format: "json" },
-      { name: "images", label: "Product images", type: "file", multiple: true, accept: "image/jpeg,image/png,image/webp" },
+      { name: "images", label: "Replace primary image (first file) / add gallery images", type: "file", multiple: true, previewField: "image", accept: "image/jpeg,image/png,image/webp" },
     ],
   },
   categories: {
