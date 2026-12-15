@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Bot, LoaderCircle, MessageSquareText, Package, RotateCcw, Save, Send, ShieldCheck, Sparkles } from 'lucide-react';
 import { adminRequest } from './adminApi.js';
-import { resolveMediaUrl } from '../services/api.js';
-import { productCardLabels, toSafeChatbotText } from '../components/chatbot/chatbotResponse.js';
+import { professionalProductCardLabels, safeChatbotResponse, toSafeChatbotText } from '../components/chatbot/chatbotResponse.js';
+import ChatbotProductImage from '../components/chatbot/ChatbotProductImage.jsx';
 
 const quickQuestions = [
   'Show me GreatWhite switches.',
@@ -25,24 +25,19 @@ function previewErrorMessage(error) {
   return error?.message || 'The private AI preview is temporarily unavailable. Please retry.';
 }
 
-function availabilityLabel(status) {
-  return productCardLabels({ stock_status: status }).availability;
-}
-
 function ProductPreviewCard({ product }) {
+  const labels = professionalProductCardLabels(product);
   const facts = [
     product.category && `Category: ${product.category}`,
     product.size && `Specification: ${product.size}`,
-    `Availability: ${availabilityLabel(product.stock_status)}`,
-    product.price_on_request ? 'Price on request' : product.price ? `Price: ₹${product.price}` : null,
-    !product.price && !product.price_on_request ? 'Price on request' : null,
+    `Availability: ${labels.availability}`,
+    labels.catalogueMrp,
+    labels.price,
     ...(Array.isArray(product.specifications) ? product.specifications.map((item) => item?.name && item?.value ? `${item.name}: ${item.value}` : null) : []),
   ].filter(Boolean);
 
   return <article className="admin-chatbot-product-card">
-    {product.image
-      ? <img src={resolveMediaUrl(product.image)} alt={product.name || 'Product'} />
-      : <div className="admin-chatbot-product-placeholder"><Package size={20} /></div>}
+    <ChatbotProductImage product={product} alt={product.name || 'Product'} fallback={<div className="admin-chatbot-product-placeholder"><Package size={20} /></div>} />
     <div>
       <strong>{product.name || 'Catalogue product'}</strong>
       <span>{product.brand || 'Brand unavailable'} · {product.sku || 'SKU unavailable'}</span>
@@ -112,10 +107,10 @@ export default function AdminChatbot({ token }) {
         method: 'POST',
         body: JSON.stringify({ message: prompt, language: /[\u0A80-\u0AFF]/u.test(prompt) ? 'gu' : 'en' }),
       });
-      const data = response?.data || {};
+      const data = safeChatbotResponse(response);
       setMessages((current) => [...current,
         { role: 'admin', content: prompt },
-        { role: 'assistant', content: toSafeChatbotText(data.answer || 'No response was returned.'), products: Array.isArray(data.products) ? data.products : [], mode: data.mode, model: data.model },
+        { role: 'assistant', content: toSafeChatbotText(data.answer || 'No response was returned.'), products: data.products, mode: response?.data?.mode, model: response?.data?.model },
       ]);
       setQuestion('');
     } catch (requestError) {

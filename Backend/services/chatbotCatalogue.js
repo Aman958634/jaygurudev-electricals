@@ -286,7 +286,7 @@ export function createChatbotCatalogue({ query }) {
     const { clauses, params } = catalogueWhere(intent, intent.sku ? [] : brandIds, intent.sku ? [] : categoryIds);
     const candidates = await query(
       `SELECT p.id, p.name, p.sku, p.size, p.price, p.price_on_request, p.stock_status,
-              COALESCE(primary_image.image_path, p.image) AS image, c.name AS category, b.name AS brand
+              COALESCE(NULLIF(primary_image.image_path, ''), NULLIF(p.image, '')) AS image, c.name AS category, b.name AS brand
        FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN brands b ON b.id = p.brand_id
        LEFT JOIN product_images primary_image ON primary_image.id = (
          SELECT pi.id FROM product_images pi WHERE pi.product_id = p.id

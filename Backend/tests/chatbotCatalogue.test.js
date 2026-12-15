@@ -221,6 +221,8 @@ test('complete multilingual pipeline applies dynamic filters before ranking for 
   const fanQuery = calls.filter((call) => call.sql.includes('FROM products')).find((call) => call.params.includes(10));
   assert.match(fanQuery.sql, /p\.category_id IN \(\?\)/u);
   assert.ok(fanQuery.params.some((value) => String(value).includes('%1200mm%')));
+  const skuQuery = calls.filter((call) => call.sql.includes('FROM products')).find((call) => call.params.includes('20308WH'));
+  assert.match(skuQuery.sql, /COALESCE\(NULLIF\(primary_image\.image_path, ''\), NULLIF\(p\.image, ''\)\)/u);
   const guSwitch = await retriever.findDetailed(`${checks[1][0]} Copy`);
   assert.deepEqual(guSwitch.products.map((product) => product.brand), ['GreatWhite']);
 });

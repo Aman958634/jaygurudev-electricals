@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { body, validationResult } from 'express-validator';
 import { query, queryOne } from '../config/db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { createChatbotCatalogue } from '../services/chatbotCatalogue.js';
+import { createChatbotCatalogue, deriveCatalogueIntent } from '../services/chatbotCatalogue.js';
 
 const router = Router();
 const catalogue = createChatbotCatalogue({ query });
@@ -99,23 +99,97 @@ function answerContradictsCandidates(answer, products) {
   return mentionedSkus.some((sku) => /\d/.test(sku) && !candidateSkus.has(sku.replace(/[^a-z0-9]/gi, '').toUpperCase()));
 }
 
+export function canonicalAvailability(value) {
+  return ['in_stock', 'limited', 'out_of_stock'].includes(value) ? value : 'confirm_availability';
+}
+
+export function canonicalChatbotImage(value) {
+  const image = String(value || '').trim();
+  if (!image) return null;
+  if (/^\/uploads\/[A-Za-z0-9._-]+(?:\?[A-Za-z0-9._~%=&-]+)?$/u.test(image)) return image;
+  try {
+    const url = new URL(image);
+    return /^https?:$/u.test(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function canonicalChatbotProduct(product = {}) {
+  const availability = canonicalAvailability(product.stock_status || product.availability);
+  return {
+    ...product,
+    stock_status: availability,
+    availability,
+    image: canonicalChatbotImage(product.image),
+  };
+}
+
+export function canonicalChatbotProducts(products = []) {
+  return Array.isArray(products) ? products.map(canonicalChatbotProduct) : [];
+}
+
+export function catalogueProductFacts(product = {}) {
+  const canonical = canonicalChatbotProduct(product);
+  const catalogueMrp = canonical.price_on_request || !Number(canonical.price) ? null : Number(canonical.price);
+  return {
+    id: canonical.id,
+    name: canonical.name,
+    sku: canonical.sku,
+    brand: canonical.brand,
+    category: canonical.category,
+    specifications: Array.isArray(canonical.specifications) ? canonical.specifications.slice(0, 8) : [],
+    availability: canonical.availability,
+    // The schema has no separate selling-price field. Never present a stored
+    // catalogue/MRP value as a confirmed selling price.
+    catalogue_mrp: catalogueMrp,
+    selling_price: null,
+    selling_price_label: 'Price on request',
+  };
+}
+
+function canonicalAvailabilityLabel(language, status) {
+  const labels = {
+    en: { in_stock: 'In stock', limited: 'Limited availability', out_of_stock: 'Out of stock', confirm_availability: 'Confirm availability' },
+    hi: { in_stock: 'उपलब्ध', limited: 'सीमित उपलब्धता', out_of_stock: 'स्टॉक में नहीं', confirm_availability: 'उपलब्धता की पुष्टि करें' },
+    gu: { in_stock: 'ઉપલબ્ધ', limited: 'મર્યાદિત ઉપલબ્ધતા', out_of_stock: 'સ્ટોકમાં નથી', confirm_availability: 'ઉપલબ્ધતાની પુષ્ટિ કરો' },
+  };
+  return (labels[language] || labels.en)[status];
+}
+
+function groundedProductAnswer(language, products) {
+  const answer = groundedCatalogueAnswer(language, products);
+  const availability = [...new Set(products.map((product) => canonicalAvailability(product.stock_status)))];
+  return availability.length === 1 ? `${answer} ${canonicalAvailabilityLabel(language, availability[0])}.` : answer;
+}
+
+function answerContradictsAvailability(answer, products) {
+  const text = String(answer || '').toLocaleLowerCase();
+  const statuses = new Set(products.map((product) => canonicalAvailability(product.stock_status || product.availability)));
+  return (statuses.has('out_of_stock') && /\b(?:in stock|available|confirm availability|check availability)\b/iu.test(text))
+    || (statuses.size === 1 && statuses.has('in_stock') && /\bout of stock\b/iu.test(text));
+}
+
+function answerClaimsSellingPrice(answer) {
+  return /(?:₹|\binr\b|\brs\.?\b)\s*\d/iu.test(String(answer || ''));
+}
+
+function answerAsksResolvedBrand(answer, products) {
+  const resolvedBrands = new Set(products.map((product) => String(product.brand || '').trim()).filter(Boolean));
+  if (!resolvedBrands.size) return false;
+  return /\b(?:preferred\s+brand|which\s+brand|brand\s+preference)\b|\u0AAA\u0AB8\u0A82\u0AA6\u0AC0\u0AA6\u0ABE\s*\u0AAC\u0ACD\u0AB0\u0ABE\u0AA8\u0ACD\u0AA1|\u092A\u0938\u0902\u0926\u0940\u0926\u093E\s*\u092C\u094D\u0930\u093E\u0902\u0921/iu.test(String(answer || ''));
+}
+
 export async function productionGeminiAnswer({ message, history = [], products = [], language, settings: chatbotSettings, fetchImpl = fetch }) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('Gemini is not configured.');
   const model = chatbotSettings.model || process.env.AI_MODEL || 'gemini-3.5-flash-lite';
-  const catalogueContext = products.map((product) => ({
-    id: product.id,
-    name: product.name,
-    sku: product.sku,
-    brand: product.brand,
-    category: product.category,
-    specifications: Array.isArray(product.specifications) ? product.specifications.slice(0, 8) : [],
-    availability: ['in_stock', 'limited', 'out_of_stock'].includes(product.stock_status) ? product.stock_status : 'confirm_availability',
-    price: Number(product.price) > 0 ? Number(product.price) : null,
-    price_label: product.price_on_request || !Number(product.price) ? 'Price on request' : null,
-  }));
-  const requestedQuantity = message.match(/\b([1-9]\d{0,5})\b/u)?.[1] || null;
-  const quotationRequested = /\b(wholesale|dealer|quotation|quote|bulk)\b|\u0915\u094B\u091F\u0947\u0936\u0928|\u0AA5\u0ACB\u0A95|\u0A95\u0ACD\u0AB5\u0ACB\u0A9F\u0AC7\u0AB6\u0AA8/iu.test(message)
+  const catalogueContext = products.map(catalogueProductFacts);
+  const conversation = [...history.slice(-6).map((item) => item.content), message].join('\n');
+  const requestedQuantity = [message, ...history.slice().reverse().map((item) => item.content)]
+    .map((entry) => deriveCatalogueIntent(entry).quantity)
+    .find(Boolean) || null;
+  const quotationRequested = /\b(wholesale|dealer|quotation|quote|bulk)\b|\u0915\u094B\u091F\u0947\u0936\u0928|\u0AA5\u0ACB\u0A95|\u0A95\u0ACD\u0AB5\u0ACB\u0A9F\u0AC7\u0AB6\u0AA8/iu.test(conversation)
     || Number(requestedQuantity) >= 50;
   const instruction = [
     'You are Jay GuruDev Electricals sales assistant.',
@@ -123,10 +197,13 @@ export async function productionGeminiAnswer({ message, history = [], products =
     'Use concise plain text without Markdown.',
     'Mention only products and facts in the supplied catalogue context.',
     'Never invent names, brands, SKU/model, ratings, stock, price, discount, warranty, or specifications.',
-    'Treat unknown stock as "Confirm availability" and unknown price as "Price on request".',
+    'Use the supplied canonical availability exactly: out_of_stock means "Out of stock"; missing status means "Confirm availability".',
+    'Catalogue MRP is reference-only, never a confirmed selling price. The selling price is "Price on request" unless a separate verified selling price is supplied.',
+    'When an exact SKU match or catalogue product already identifies a brand, do not ask for a preferred brand.',
+    'Keep ordinary product and SKU replies short. Do not ask for delivery city unless this is a quotation, ordering, or delivery request.',
     'Do not add safety disclaimers unless the customer asks for installation or electrical-safety advice.',
     'If no catalogue result is supplied, say no matching catalogue result was found and ask for brand, SKU, rating, or product type.',
-    ...(quotationRequested ? [`For a wholesale/dealer quotation, preserve and acknowledge the requested quantity (${requestedQuantity || 'not stated'}) and product type. Ask only for missing information: do not ask for a brand or product type the customer already supplied. Ask for the preferred brand, switch model/type where relevant, and delivery city only if missing. Do not suggest transfer/changeover switches unless the customer explicitly asks for them. Do not submit an enquiry or WhatsApp message until the customer confirms.`] : []),
+    ...(quotationRequested ? [`For a wholesale/dealer quotation, preserve all facts already supplied in this conversation, including quantity (${requestedQuantity || 'not stated'}), brand, product type, and model. Ask only for genuinely missing model/type, preferred type, and delivery city. Do not suggest transfer/changeover switches unless the customer explicitly asks for them. Do not submit an enquiry or WhatsApp message until the customer confirms.`] : []),
   ].join(' ');
   const contents = [
     ...history.slice(-6).map((item) => ({ role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }] })),
@@ -142,10 +219,10 @@ export async function productionGeminiAnswer({ message, history = [], products =
   if (!response.ok) throw Object.assign(new Error(payload?.error?.message || 'Gemini request failed.'), { status: response.status });
   let answer = sanitizeAssistantAnswer(payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join(''));
   if (!answer) throw new Error('Gemini returned no usable text.');
-  if (products.length && (/\b(no\s+(?:matching|catalogue)|could not find|not found)\b/i.test(answer) || answerContradictsCandidates(answer, products))) {
-    answer = quotationRequested ? localizedQuotationAnswer(language, requestedQuantity, products) : groundedCatalogueAnswer(language, products);
+  if (products.length && (/\b(no\s+(?:matching|catalogue)|could not find|not found)\b/i.test(answer) || answerContradictsCandidates(answer, products) || answerContradictsAvailability(answer, products) || answerClaimsSellingPrice(answer) || answerAsksResolvedBrand(answer, products))) {
+    answer = quotationRequested ? localizedQuotationAnswer(language, requestedQuantity, products) : groundedProductAnswer(language, products);
   } else if (!answerUsesExpectedLanguage(answer, language)) {
-    answer = quotationRequested ? localizedQuotationAnswer(language, requestedQuantity, products) : (products.length ? groundedCatalogueAnswer(language, products) : localizedNoMatchAnswer(language));
+    answer = quotationRequested ? localizedQuotationAnswer(language, requestedQuantity, products) : (products.length ? groundedProductAnswer(language, products) : localizedNoMatchAnswer(language));
   }
   return { answer, model, usage: payload.usageMetadata || {}, language };
 }
@@ -153,7 +230,7 @@ export async function productionGeminiAnswer({ message, history = [], products =
 // Preserve the existing call sites while replacing the former verbose provider prompt.
 geminiAnswer = productionGeminiAnswer;
 
-router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const [today,month]=await Promise.all([queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()'),queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE_FORMAT(created_at,"%Y-%m")=DATE_FORMAT(CURDATE(),"%Y-%m")')]);if(Number(today.count)>=s.daily_limit||Number(month.count)>=s.monthly_limit)return res.status(429).json({success:false,message:'Assistant usage limit reached. Please contact the showroom.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=await productsFor(text),history=await query('SELECT role,content FROM ai_chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 6',[session.id]);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer,mode='gemini',model=null,usage={};try{const ai=await geminiAnswer({message:text,history:history.reverse(),products,language,settings:s});answer=ai.answer;model=ai.model;usage=ai.usage;}catch(error){answer=products.length?(fallback[language]||fallback.en):localizedNoMatchAnswer(language);mode='deterministic_fallback';}await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',[session.id,mode==='gemini'?'gemini':'fallback',model,'message',usage.promptTokenCount||null,usage.candidatesTokenCount||null,mode]);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode,model}})}catch(e){next(e)}});
+router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const [today,month]=await Promise.all([queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()'),queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE_FORMAT(created_at,"%Y-%m")=DATE_FORMAT(CURDATE(),"%Y-%m")')]);if(Number(today.count)>=s.daily_limit||Number(month.count)>=s.monthly_limit)return res.status(429).json({success:false,message:'Assistant usage limit reached. Please contact the showroom.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=canonicalChatbotProducts(await productsFor(text)),history=await query('SELECT role,content FROM ai_chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 6',[session.id]);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer,mode='gemini',model=null,usage={};try{const ai=await geminiAnswer({message:text,history:history.reverse(),products,language,settings:s});answer=ai.answer;model=ai.model;usage=ai.usage;}catch(error){answer=products.length?(fallback[language]||fallback.en):localizedNoMatchAnswer(language);mode='deterministic_fallback';}await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',[session.id,mode==='gemini'?'gemini':'fallback',model,'message',usage.promptTokenCount||null,usage.candidatesTokenCount||null,mode]);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode,model}})}catch(e){next(e)}});
 router.get('/config', async (_req,res,next)=>{try{const s=await settings();res.json({success:true,data:{enabled:Boolean(s.enabled),displayName:s.display_name,defaultLanguage:s.default_language,providerConfigured:Boolean(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY)}})}catch(e){next(e)}});
 router.post('/session', async (req,res,next)=>{try{const id=crypto.randomUUID(),access=token(),language=languageFor('',req.body?.language),ip=hash(req.ip);await query('INSERT INTO ai_chat_sessions (id,access_token,language,ip_hash) VALUES (?,?,?,?)',[id,access,language,ip]);res.status(201).json({success:true,data:{id,accessToken:access,language}})}catch(e){next(e)}});
 router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const today=await queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()');if(Number(today.count)>=s.daily_limit)return res.status(429).json({success:false,message:'Daily assistant limit reached. Please contact us on WhatsApp.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=await productsFor(text);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer=products.length?fallback[language]||fallback.en:'I could not find an exact catalogue match. Please share the brand, SKU, rating, or product type.';const faq=await queryOne('SELECT answer FROM ai_chat_faqs WHERE is_active=1 AND question LIKE ? ORDER BY id DESC LIMIT 1',[`%${text.slice(0,80)}%`]);if(faq)answer=faq.answer;await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,status) VALUES (?,?,?,?,?)',[session.id,'fallback',null,'message','fallback']);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode:'deterministic_fallback'}})}catch(e){next(e)}});
@@ -202,7 +279,7 @@ router.post('/admin/preview/message', requireAuth, requireRole('super_admin'), [
       return res.status(429).json({ success: false, message: 'Assistant usage limit reached. Please contact the showroom.' });
     }
 
-    const products = await withProductSpecifications(await productsFor(text));
+    const products = canonicalChatbotProducts(await withProductSpecifications(await productsFor(text)));
     const ai = await geminiAnswer({ message: text, history: [], products, language, settings: s });
     await query(
       'INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',
