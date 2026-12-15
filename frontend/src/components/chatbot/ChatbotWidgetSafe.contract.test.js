@@ -14,6 +14,7 @@ test('safe widget preserves keyboard send, retry, conversation controls, enquiry
   assert.match(source, /Add to enquiry/u);
   assert.match(source, /WhatsApp/u);
   assert.match(source, /ChatbotProductCard/u);
+  assert.match(source, /Sparkles/u);
   assert.match(source, /professionalProductCardLabels/u);
   assert.doesNotMatch(source, /error\.message\|\|'The assistant is temporarily unavailable'/u);
 });
@@ -23,6 +24,10 @@ test('safe widget retains the non-overlapping mobile full-screen panel and bound
   assert.match(source, /maxLength="1200"|aria-label="Chat message"/u);
   const css = await readFile(new URL('../../styles/global.css', import.meta.url), 'utf8');
   assert.match(css, /@media\(max-width:600px\)\{\.chatbot[\s\S]*?\.chatbot-panel\{position:fixed;right:0;bottom:0;width:100vw;height:100dvh/u);
+  const responsive = await readFile(new URL('../../styles/responsive.css', import.meta.url), 'utf8');
+  assert.match(responsive, /--floating-action-gap: 16px/u);
+  assert.match(responsive, /bottom:calc\(63px \+ env\(safe-area-inset-bottom\)\)/u);
+  assert.match(responsive, /height:calc\(100dvh - 63px - env\(safe-area-inset-bottom\)\)/u);
 });
 
 test('public and private chatbot cards share an image fallback instead of rendering broken images', async () => {

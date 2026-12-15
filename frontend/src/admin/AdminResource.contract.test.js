@@ -20,3 +20,11 @@ test('admin product edits load full details only on demand and keep the saved ro
   assert.match(source, /loading="lazy"/);
   assert.match(source, /admin-table-skeleton/);
 });
+
+test('product management retains a clearable filter set and accessible compact table data', () => {
+  assert.match(source, /Clear filters/u);
+  assert.match(source, /setFilters\(\{ brand: "", category: "", stock_status: "", status: "" \}\)/u);
+  assert.match(source, /data-label=\{column\.label\}/u);
+  assert.match(source, /admin-table--products/u);
+  assert.match(source, /admin-table-badge/u);
+});

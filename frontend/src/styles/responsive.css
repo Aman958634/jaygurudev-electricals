@@ -3258,3 +3258,74 @@ body { font-size: var(--text-base); line-height: var(--line-height-normal); }
 }
 
 .public-site .wholesale-actions .button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+
+/* Coordinated public floating actions.  The assistant sits one consistent
+   action-height above WhatsApp instead of relying on unrelated offsets. */
+.public-site {
+  --floating-action-inset: max(24px, env(safe-area-inset-bottom));
+  --floating-action-size: 48px;
+  --floating-action-gap: 16px;
+}
+.public-site .floating-whatsapp {
+  right:max(24px, calc(16px + env(safe-area-inset-right)));
+  bottom:var(--floating-action-inset);
+  min-width:var(--floating-action-size);
+  min-height:var(--floating-action-size);
+  justify-content:center;
+  border-radius:999px;
+}
+.public-site .chatbot {
+  right:max(24px, calc(16px + env(safe-area-inset-right)));
+  bottom:calc(var(--floating-action-inset) + var(--floating-action-size) + var(--floating-action-gap));
+  z-index:18;
+}
+.public-site .chatbot-launcher {
+  min-width:var(--floating-action-size);
+  min-height:var(--floating-action-size);
+  justify-content:center;
+  border:1px solid rgba(255,255,255,.82);
+  background:linear-gradient(135deg,#0B5439,#174D37);
+  box-shadow:0 10px 24px rgba(7,61,42,.28);
+  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.public-site .chatbot-launcher:hover,
+.public-site .chatbot-launcher:focus-visible {
+  transform:translateY(-2px);
+  background:linear-gradient(135deg,#126646,#174D37);
+  box-shadow:0 14px 28px rgba(7,61,42,.32);
+}
+.public-site .chatbot-launcher:focus-visible { outline:3px solid rgba(255,201,40,.72); outline-offset:3px; }
+.public-site .chatbot-panel { bottom:calc(var(--floating-action-size) + 12px); animation:assistant-panel-in .18s ease-out both; }
+@keyframes assistant-panel-in { from { opacity:0; transform:translateY(8px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+body:has(.smart-home-experience) .chatbot {
+  bottom:calc(88px + var(--floating-action-size) + var(--floating-action-gap));
+}
+
+@media (max-width:760px) {
+  .public-site .chatbot {
+    right:max(14px, calc(10px + env(safe-area-inset-right)));
+    bottom:calc(76px + env(safe-area-inset-bottom));
+    z-index:55;
+  }
+  .public-site .chatbot-launcher {
+    width:48px;
+    min-width:48px;
+    padding:0;
+    border-radius:50%;
+  }
+  .public-site .chatbot-launcher span { display:none; }
+  .public-site .chatbot-panel {
+    right:0;
+    /* Preserve a physical pixel of separation at fractional device scales. */
+    bottom:calc(63px + env(safe-area-inset-bottom));
+    width:100vw;
+    height:calc(100dvh - 63px - env(safe-area-inset-bottom));
+    max-height:none;
+    border-radius:16px 16px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .public-site .chatbot-launcher,
+  .public-site .chatbot-panel { animation:none; transition:none; }
+}

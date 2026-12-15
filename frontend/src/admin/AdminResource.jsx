@@ -218,26 +218,29 @@ export default function AdminResource({ config, resource, token, onChanged, onBu
           <select aria-label="Filter products by stock" value={filters.stock_status} onChange={(event) => { setFilters((current) => ({ ...current, stock_status: event.target.value })); setPage(1); }}><option value="">All stock</option><option value="in_stock">In stock</option><option value="limited">Limited</option><option value="out_of_stock">Out of stock</option><option value="price_on_request">Price on request</option></select>
           <select aria-label="Filter products by status" value={filters.status} onChange={(event) => { setFilters((current) => ({ ...current, status: event.target.value })); setPage(1); }}><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
           <select aria-label="Products per page" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}><option value="25">25 / page</option><option value="50">50 / page</option><option value="100">100 / page</option></select>
+          <button className="admin-button admin-button--quiet admin-clear-filters" type="button" disabled={!search && !Object.values(filters).some(Boolean)} onClick={() => { setSearch(""); setFilters({ brand: "", category: "", stock_status: "", status: "" }); setPage(1); }}>Clear filters</button>
         </div>}
         <span>{pagination?.total ?? rows.length} items</span>
       </div>
       <div className="admin-table-wrap">
-        <table className="admin-table">
+        <table className={`admin-table${resource === "products" ? " admin-table--products" : ""}`}>
           <thead><tr>{config.columns.map((column) => <th key={column.key}>{column.label}</th>)}<th className="admin-actions-heading">Actions</th></tr></thead>
           <tbody>
             {loading ? Array.from({ length: resource === "products" ? 8 : 5 }, (_, index) => <tr className="admin-table-skeleton" key={index}>{config.columns.map((column) => <td key={column.key}><span /></td>)}<td><span /></td></tr>)
               : rows.length ? rows.map((row) => (
                 <tr key={row.id}>
                   {config.columns.map((column) => (
-                    <td key={column.key}>
+                    <td key={column.key} data-label={column.label} className={column.key === "name" ? "admin-product-name-cell" : ""}>
                       {column.key === "image" || column.key === "logo_url"
                         ? getImagePath(resource, row)
                           ? <img loading="lazy" decoding="async" className={`admin-table-image${resource === "brands" ? " admin-table-image--logo" : ""}`} src={resolveMediaUrl(getImagePath(resource, row))} alt={resource === "brands" ? `${row.name} logo` : ""} />
                           : <span className="admin-image-placeholder"><ImagePlus size={17} /></span>
-                        : displayValue(row[column.key] ?? (column.key === "category_name" ? row.category : column.key === "brand_name" ? row.brand : undefined), column.key)}
+                        : ["stock_status", "is_active"].includes(column.key)
+                          ? <span className={`admin-table-badge admin-table-badge--${String(row[column.key] ?? "").replaceAll("_", "-") || "unknown"}`}>{displayValue(row[column.key], column.key)}</span>
+                          : displayValue(row[column.key] ?? (column.key === "category_name" ? row.category : column.key === "brand_name" ? row.brand : undefined), column.key)}
                     </td>
                   ))}
-                  <td className="admin-row-actions">
+                  <td className="admin-row-actions" data-label="Actions">
                     <button className="admin-icon-button" aria-label="Edit" onClick={() => openEditor(row)}><Pencil size={16} /></button>
                     <button className="admin-icon-button admin-icon-button--danger" aria-label="Delete" onClick={() => remove(row)} disabled={busy}><Trash2 size={16} /></button>
                   </td>
