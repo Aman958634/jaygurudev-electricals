@@ -101,9 +101,10 @@ function extractDimension(normalised) {
   return match ? Number(match[1]) : null;
 }
 
-function extractQuantity(normalised, { dimension, rating }) {
+function extractQuantity(normalised, { dimension, rating, sku }) {
   const numbers = normalised.match(/\b\d{1,6}\b/gu) || [];
-  return numbers.map(Number).find((number) => number >= 2 && number !== dimension && number !== rating?.value) || null;
+  const skuNumbers = (String(sku || '').match(/\d{1,6}/g) || []).map(Number);
+  return numbers.map(Number).find((number) => number >= 2 && number !== dimension && number !== rating?.value && !skuNumbers.includes(number)) || null;
 }
 
 function fanSubtype(raw, normalised, type) {
@@ -129,13 +130,17 @@ export function deriveCatalogueIntent(value) {
     .slice(0, 10);
   const exclude = [...(primary?.exclude || [])];
   if (primary?.key === 'switch' && !/\b(?:transfer|changeover|industrial)\b/iu.test(normalised)) exclude.push('transfer switch', 'changeover');
+  // These are showroom-information requests, not catalogue discovery.  They
+  // are handled by Gemini/FAQ context without opening an unnecessary product
+  // query or returning unrelated cards.
+  const showroomInformationRequest = /\b(?:opening\s+hours?|showroom\s+hours?|business\s+hours?|store\s+hours?|opening\s+time|closing\s+time)\b/iu.test(normalised);
   return {
     raw, language: detectCatalogueLanguage(raw), normalised, sku,
     modelTerms: terms.filter((term) => /[a-z]/iu.test(term) && !primary?.aliases.includes(term)),
-    dimension, rating, quantity: extractQuantity(normalised, { dimension, rating }),
+    dimension, rating, quantity: extractQuantity(normalised, { dimension, rating, sku }),
     type: primary?.key || null, include: primary?.include || [], exclude, terms,
     fanSubtype: fanSubtype(raw, normalised, primary?.key || null),
-    shouldSearch: Boolean(sku || primary || terms.some((term) => term.length >= 3)),
+    shouldSearch: !showroomInformationRequest && Boolean(sku || primary || terms.some((term) => term.length >= 3)),
   };
 }
 

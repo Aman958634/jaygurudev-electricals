@@ -66,6 +66,7 @@ test('exact SKU is extracted from surrounding words and normalized punctuation w
   assert.deepEqual(results('Show me 20308-WH').map((product) => product.sku), ['20308-WH']);
   assert.deepEqual(results('Please show 20309 WH').map((product) => product.sku), ['20309-WH']);
   assert.equal(deriveCatalogueIntent('Show me 20308-WH').sku, '20308WH');
+  assert.equal(deriveCatalogueIntent('Show me 20308-WH').quantity, null);
 });
 
 test('1200mm fan dimensions match verified names/specifications across Hinglish and Hindi wording', () => {
@@ -152,6 +153,7 @@ test('Gujarati, Hindi, Roman Gujarati and Hinglish product wording map to the sa
 
 test('ordinary greetings do not trigger catalogue matching and no match remains empty', () => {
   assert.equal(deriveCatalogueIntent('Hello, how can you help?').shouldSearch, false);
+  assert.equal(deriveCatalogueIntent('What are your showroom opening hours?').shouldSearch, false);
   assert.deepEqual(results('solar inverter').map((product) => product.sku), []);
   assert.equal(productMatchesCatalogueIntent(catalogue[0], deriveCatalogueIntent('switch')), true);
 });
