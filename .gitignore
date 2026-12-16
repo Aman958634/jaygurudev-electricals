@@ -88,7 +88,6 @@ env/
 /Backend/scripts/extract-trivo-diagnostic.js
 /Backend/scripts/*online-source*.mjs
 /Backend/scripts/verify-online-replacements-localhost.mjs
-/Backend/services/imageQuality.js
 /Backend/docs/CATALOGUE_IMAGE_REPAIR.md
 /Backend/docs/READ_ONLY_CATALOGUE_SNAPSHOT.md
 /frontend/scripts/verify-local-catalogue-images.mjs
