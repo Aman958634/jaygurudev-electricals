@@ -24,6 +24,7 @@ export default function WholesaleEnquiryForm() {
   const [submitting, setSubmitting] = useState(false);
   const [requirement, setRequirement] = useState("");
   const [whatsappPrepared, setWhatsappPrepared] = useState(false);
+  const materialListMessage = t("Hello, I would like a quotation. I will attach my material list photo or PDF in this WhatsApp chat.");
 
   if (!wholesaleOpen) return null;
 
@@ -129,6 +130,10 @@ export default function WholesaleEnquiryForm() {
         <span className="eyebrow">{t("For dealers & contractors")}</span>
         <h2 id="wholesale-heading">{t("Tell us what you need.")}</h2>
         <p>{t("Share your product and quantity requirements. Our team will respond on WhatsApp.")}</p>
+        <a className="button button-outline wholesale-material-list" href={getWhatsAppUrl(materialListMessage, business)} target="_blank" rel="noreferrer">
+          <WhatsAppIcon className="whatsapp-icon" /> {t("Send Material List Photo / PDF")}
+        </a>
+        <small className="wholesale-material-list-hint">{t("Please attach your material list photo or PDF in WhatsApp after it opens.")}</small>
         <EnquiryItemsSection
           items={enquiryItems}
           updateEnquiryItem={updateEnquiryItem}

@@ -18,6 +18,13 @@ const assurances = [
   { icon: Plug, label: "Switches & fittings" },
 ];
 
+const dealerDescription = "Electricals, Electronics & Home Appliances — Wholesale & Retail Dealer in Palanpur.";
+
+function needsDealerDescription(value) {
+  const normalized = String(value || "").toLocaleLowerCase();
+  return !["electronics", "wholesale", "retail", "palanpur"].every((term) => normalized.includes(term));
+}
+
 export default function Hero() {
   const { language, t } = useLanguage();
   const { business, categories, homePage, pages, statistics, refresh } = useSiteData();
@@ -41,6 +48,7 @@ export default function Hero() {
           <span className="hero-kicker"><span className="kicker-dot" /> {t("Trusted electrical destination in Palanpur")}</span>
           <h1>{t(heroContent.title)}<br /><span>{t(heroContent.heading)}</span></h1>
           <p className="hero-description" lang={language}>{t(heroContent.description)}</p>
+          {needsDealerDescription(heroContent.description) && <p className="hero-business-description" lang={language}>{t(dealerDescription)}</p>}
           <div className="hero-assurances">
             {assurances.map(({ icon: Icon, label }) => <span key={label}><Icon size={17} /> {t(label)}</span>)}
           </div>

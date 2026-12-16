@@ -40,6 +40,13 @@ const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
+// Vite may be opened through either loopback hostname during local QA. Keep
+// this development-only so production remains restricted to CLIENT_ORIGIN.
+if (process.env.NODE_ENV !== 'production') {
+  for (const origin of ['http://localhost:5173', 'http://127.0.0.1:5173']) {
+    if (!allowedOrigins.includes(origin)) allowedOrigins.push(origin);
+  }
+}
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) {

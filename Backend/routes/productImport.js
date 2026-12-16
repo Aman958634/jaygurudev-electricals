@@ -19,6 +19,7 @@ import { productInsertValues } from '../utils/productOrdering.js';
 import { uploadsDir } from '../middleware/upload.js';
 import { logAdminActivity } from '../services/activityLog.js';
 import { extractPdfCatalogue } from '../services/pdfCatalogue.js';
+import { imageQualityFindings, inspectImageBuffer } from '../services/imageQuality.js';
 
 const router = Router();
 const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -285,7 +286,14 @@ async function validateImport({ dataBuffer, dataName, preParsedRows, images, adm
   const brandMap = new Map(brands.map((item) => [normalize(item.name), item]));
   const existingSku = new Map(products.filter((item) => item.sku).map((item) => [normalize(item.sku), item]));
   const existingSlug = new Map(products.filter((item) => item.slug).map((item) => [normalize(item.slug), item]));
-  const imageMap = new Map(images.map((image) => [normalize(image.originalName), image]));
+  const inspectedImages = await Promise.all(images.map(async (image) => {
+    try {
+      return { ...image, qualityFindings: imageQualityFindings(await inspectImageBuffer(await readFile(image.path))) };
+    } catch {
+      return { ...image, qualityFindings: [{ code: 'unreadable_image', recommendation: 'Replace with a valid verified source image before publication.' }] };
+    }
+  }));
+  const imageMap = new Map(inspectedImages.map((image) => [normalize(image.originalName), image]));
   const seenSku = new Set(); const seenSlug = new Set();
   const normalizedOptions = { duplicateMode: options.duplicateMode === 'update' ? 'update' : 'skip', createMissing: parseBoolean(options.createMissing), defaultBrandId: Number(options.defaultBrandId) || null, defaultCategoryId: Number(options.defaultCategoryId) || null };
   const defaultBrand = brands.find((item) => item.id === normalizedOptions.defaultBrandId) || null;
@@ -314,8 +322,10 @@ async function validateImport({ dataBuffer, dataName, preParsedRows, images, adm
     if (!product.category) errors.push('Category is required.');
     if (!product.brand) errors.push('Brand is required.');
     const explicitImages = product.imageNames.map((name) => imageMap.get(normalize(name))).filter(Boolean);
-    const skuImages = images.filter((image) => new RegExp(`^${product.sku.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[-_.].+)?\\.(?:jpe?g|png|webp)$`, 'i').test(image.originalName));
+    const skuImages = inspectedImages.filter((image) => new RegExp(`^${product.sku.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[-_.].+)?\\.(?:jpe?g|png|webp)$`, 'i').test(image.originalName));
     product.images = [...new Map([...explicitImages, ...skuImages].map((image) => [image.id, image])).values()];
+    const imageReviewCodes = [...new Set(product.images.flatMap((image) => image.qualityFindings || []).map((finding) => finding.code))];
+    if (imageReviewCodes.length) warnings.push(`Image quality review: ${imageReviewCodes.join(', ')}.`);
     const unmatchedExplicit = product.imageNames.filter((name) => !imageMap.has(normalize(name)));
     if (unmatchedExplicit.length) errors.push(`Missing image file(s): ${unmatchedExplicit.join(', ')}`);
     if (!product.images.length) {
@@ -340,7 +350,7 @@ async function validateImport({ dataBuffer, dataName, preParsedRows, images, adm
     missingImages: preview.filter((row) => !row.product.images.length).length,
     unmatchedImages: unmatchedImages.length,
   };
-  return { id: randomUUID(), ownerAdminId: adminId, status: 'validated', createdAt: new Date().toISOString(), options: normalizedOptions, rows: preview, images, unmatchedImages, summary, progress: { total: preview.length, processed: 0, created: 0, updated: 0, skipped: 0, failed: 0, matchedImages: 0, startedAt: null, finishedAt: null } };
+  return { id: randomUUID(), ownerAdminId: adminId, status: 'validated', createdAt: new Date().toISOString(), options: normalizedOptions, rows: preview, images: inspectedImages, unmatchedImages, summary, progress: { total: preview.length, processed: 0, created: 0, updated: 0, skipped: 0, failed: 0, matchedImages: 0, startedAt: null, finishedAt: null } };
 }
 
 async function applyReviewedRows(job, reviewedRows) {

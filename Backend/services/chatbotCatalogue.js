@@ -51,6 +51,10 @@ export function normaliseCatalogueText(value) {
     .replace(/\u0935\u093E\u092F\u0930|\u0924\u093E\u0930/gu, ' wire ')
     .replace(/\u0A97\u0ACD?\u0AB0\u0AC7\u0A9F\s*\u0AB5\u0ACD?\u0AB9\u0ABE\u0A87\u0A9F(?:\u0AA8\u0AC0)?/gu, ' greatwhite ')
     .replace(/great\s*white/gu, 'greatwhite')
+    // Controlled catalogue aliases only. These correct common product-search
+    // slips without turning the catalogue into a broad fuzzy match.
+    .replace(/\bfun\b/gu, 'fan')
+    .replace(/\b(?:siwtch|swtich)\b/gu, 'switch')
     .replace(/\bcopy\b/gu, ' ')
     .replace(/[\-_/.]+/gu, ' ')
     .replace(/\s+/gu, ' ')
@@ -234,6 +238,10 @@ function catalogueWhere(intent, brandIds, categoryIds) {
   return { clauses, params };
 }
 
+function brandDiscoveryRequested(intent, brandIds) {
+  return Boolean(intent.type && !intent.sku && !brandIds.length);
+}
+
 function publicIntent(intent, { brandIds, categoryIds, candidateCount, matchedCount }) {
   return {
     language: intent.language, normalised: intent.normalised, type: intent.type, fanSubtype: intent.fanSubtype, sku: intent.sku, modelTerms: intent.modelTerms,
@@ -273,17 +281,43 @@ export function createChatbotCatalogue({ query }) {
     return products.map((product) => ({ ...product, specifications: byProduct.get(product.id) || [] }));
   }
 
-  async function findDetailed(text) {
+  async function findDetailed(text, options = {}) {
+    const page = Math.max(1, Number(options.page) || 1);
+    const pageSize = Math.max(1, Math.min(MAX_RESULTS, Number(options.pageSize) || MAX_RESULTS));
+    const offset = (page - 1) * pageSize;
     const intent = deriveCatalogueIntent(text);
-    if (!intent.shouldSearch) return { intent: publicIntent(intent, { brandIds: [], categoryIds: [], candidateCount: 0, matchedCount: 0 }), products: [] };
+    if (!intent.shouldSearch) return { intent: publicIntent(intent, { brandIds: [], categoryIds: [], candidateCount: 0, matchedCount: 0 }), products: [], discovery: null };
     const { brands, categories } = await getVocabulary();
     const normalizedQuery = compact(intent.normalised);
-    const brandIds = brands.filter((brand) => {
+    const detectedBrandIds = brands.filter((brand) => {
       const name = compact(brand.name);
       return name.length > 2 && normalizedQuery.includes(name);
     }).map((brand) => brand.id);
+    const requestedBrandId = Number(options.brandId);
+    const brandIds = Number.isInteger(requestedBrandId) && brands.some((brand) => Number(brand.id) === requestedBrandId)
+      ? [requestedBrandId]
+      : detectedBrandIds;
     const categoryIds = categories.filter((category) => categoryMatchesIntent(category.name, intent)).map((category) => category.id);
     const { clauses, params } = catalogueWhere(intent, intent.sku ? [] : brandIds, intent.sku ? [] : categoryIds);
+    // Aggregate in SQL before product pagination. COUNT(DISTINCT p.id) keeps
+    // product-image/specification joins from inflating brand totals.
+    const discovery = brandDiscoveryRequested(intent, brandIds)
+      ? await query(
+        `SELECT p.brand_id AS id, b.name, b.slug, b.logo_url, COUNT(DISTINCT p.id) AS product_count
+         FROM products p
+         LEFT JOIN brands b ON b.id = p.brand_id
+         LEFT JOIN categories c ON c.id = p.category_id
+         WHERE ${clauses.join(' AND ')}
+         GROUP BY p.brand_id, b.name, b.slug, b.logo_url
+         ORDER BY product_count DESC, b.name ASC`,
+        params,
+      )
+      : [];
+    const countRows = await query(
+      `SELECT COUNT(DISTINCT p.id) AS total from products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN brands b ON b.id = p.brand_id WHERE ${clauses.join(' AND ')}`,
+      params,
+    );
+    const totalMatchingProducts = Number(countRows[0]?.total || 0);
     const candidates = await query(
       `SELECT p.id, p.name, p.sku, p.size, p.price, p.price_on_request, p.stock_status,
               COALESCE(NULLIF(primary_image.image_path, ''), NULLIF(p.image, '')) AS image, c.name AS category, b.name AS brand
@@ -291,9 +325,23 @@ export function createChatbotCatalogue({ query }) {
        LEFT JOIN product_images primary_image ON primary_image.id = (
          SELECT pi.id FROM product_images pi WHERE pi.product_id = p.id
          ORDER BY pi.is_primary DESC, pi.display_order ASC, pi.id ASC LIMIT 1
-       ) WHERE ${clauses.join(' AND ')} ORDER BY p.name ASC LIMIT ${MAX_CANDIDATES}`,
-      params,
+       ) WHERE ${clauses.join(' AND ')} ORDER BY p.name ASC LIMIT ? OFFSET ?`,
+      [...params, pageSize, offset],
     );
+    // One bounded shared read supplies preview cards for every aggregated
+    // brand; this avoids an N+1 query while keeping discovery lightweight.
+    const previewCandidates = discovery.length
+      ? await query(
+        `SELECT p.id, p.name, p.sku, p.size, p.price, p.price_on_request, p.stock_status,
+                COALESCE(NULLIF(primary_image.image_path, ''), NULLIF(p.image, '')) AS image, c.name AS category, b.name AS brand, p.brand_id
+         FROM products p LEFT JOIN categories c ON c.id = p.category_id LEFT JOIN brands b ON b.id = p.brand_id
+         LEFT JOIN product_images primary_image ON primary_image.id = (
+           SELECT pi.id FROM product_images pi WHERE pi.product_id = p.id
+           ORDER BY pi.is_primary DESC, pi.display_order ASC, pi.id ASC LIMIT 1
+         ) WHERE ${clauses.join(' AND ')} ORDER BY p.name ASC LIMIT ${MAX_CANDIDATES}`,
+        params,
+      )
+      : candidates;
     // SQL already applies explicit brands before LIMIT. Keep this in-memory
     // verification as a defence-in-depth guard before cards or Gemini context
     // are produced from the final candidate set.
@@ -302,7 +350,36 @@ export function createChatbotCatalogue({ query }) {
       ? candidates.filter((product) => requestedBrands.has(compact(product.brand)))
       : candidates;
     const products = await specificationsFor(rankCatalogueProducts(verifiedCandidates, intent));
-    return { intent: publicIntent(intent, { brandIds, categoryIds, candidateCount: candidates.length, matchedCount: products.length }), products };
+    const previewsByBrand = new Map();
+    for (const product of previewCandidates.filter((item) => productMatchesCatalogueIntent(item, intent))) {
+      const key = Number(product.brand_id);
+      const previews = previewsByBrand.get(key) || [];
+      if (previews.length < 4) previews.push(product);
+      previewsByBrand.set(key, previews);
+    }
+    const discoveredBrands = discovery
+      .filter((brand) => brand.id && brand.name)
+      .map((brand) => ({
+        id: Number(brand.id), name: brand.name, slug: brand.slug || '', logo_url: brand.logo_url || '',
+        product_count: Number(brand.product_count || 0),
+        previews: previewsByBrand.get(Number(brand.id)) || [],
+      }));
+    const unbrandedCount = discovery
+      .filter((brand) => !brand.id)
+      .reduce((total, brand) => total + Number(brand.product_count || 0), 0);
+    const totalProducts = discovery.length
+      ? discovery.reduce((total, brand) => total + Number(brand.product_count || 0), 0)
+      : totalMatchingProducts;
+    return {
+      intent: publicIntent(intent, { brandIds, categoryIds, candidateCount: candidates.length, matchedCount: products.length }),
+      products,
+      pagination: { page, pageSize, total: totalMatchingProducts, hasMore: offset + products.length < totalMatchingProducts },
+      discovery: brandDiscoveryRequested(intent, brandIds) ? {
+        originalQuery: String(text || '').trim(), normalizedQuery: intent.normalised,
+        correction: intent.normalised !== normaliseCatalogueText(text) ? intent.normalised : null,
+        totalProducts, totalBrands: discoveredBrands.length, unbrandedCount, brands: discoveredBrands,
+      } : null,
+    };
   }
 
   return { find: async (text) => (await findDetailed(text)).products, findDetailed, specificationsFor };

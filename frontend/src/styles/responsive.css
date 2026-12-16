@@ -173,9 +173,9 @@
   .footer-contact { grid-column: 1/-1; }
   .footer-bottom { align-items: flex-start; flex-direction: column; justify-content: center; gap: 5px; padding: 12px 0; line-height: 1.5; }
   .floating-whatsapp { display: none; }
-  .mobile-contact-dock { position: fixed; z-index: 16; right: 0; bottom: 0; left: 0; display: grid; height: calc(58px + env(safe-area-inset-bottom)); grid-template-columns: 1fr 1fr; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid rgba(16,29,50,.12); background: #fff; box-shadow: 0 -4px 16px rgba(15,27,44,.08); }
+  .mobile-contact-dock { position: fixed; z-index: 16; right: 0; bottom: 0; left: 0; display: grid; height: calc(58px + env(safe-area-inset-bottom)); grid-template-columns: repeat(3,minmax(0,1fr)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid rgba(16,29,50,.12); background: #fff; box-shadow: 0 -4px 16px rgba(15,27,44,.08); }
   .mobile-contact-dock a { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--navy); font-size: 13px; font-weight: 700; }
-  .mobile-contact-dock a + a { background: #25d366; color: #fff; }
+  .mobile-contact-dock .mobile-contact-whatsapp { background: #25d366; color: #fff; }
   .mobile-contact-dock .whatsapp-icon--inverse { color: #fff; }
   .site-footer { padding-top: 42px; padding-bottom: 58px; }
   .wholesale-modal { padding: 27px 19px 21px; }
@@ -3082,7 +3082,7 @@ body { font-size: var(--text-base); line-height: var(--line-height-normal); }
 
   .public-site .mobile-contact-dock { z-index: 50; height: calc(62px + env(safe-area-inset-bottom)); border-top-color: rgba(7, 61, 42, .16); background: #fff; box-shadow: 0 -6px 20px rgba(7, 61, 42, .13); }
   .public-site .mobile-contact-dock a { color: var(--forest-green); font-size: 13px; }
-  .public-site .mobile-contact-dock a + a { background: var(--whatsapp-green); color: #fff; }
+  .public-site .mobile-contact-dock .mobile-contact-whatsapp { background: var(--whatsapp-green); color: #fff; }
   .public-site .floating-whatsapp { display: none; }
   .public-site .site-footer { padding-bottom: 26px; }
 }
@@ -3328,4 +3328,59 @@ body:has(.smart-home-experience) .chatbot {
 @media (prefers-reduced-motion:reduce) {
   .public-site .chatbot-launcher,
   .public-site .chatbot-panel { animation:none; transition:none; }
+}
+
+/* The launcher is fixed, so the panel must be fixed too.  Keeping it out of
+   the launcher's containing block prevents a viewport-height panel from
+   calculating above the visible page on short desktop windows. */
+.public-site {
+  --chatbot-visual-height:100vh;
+  --chatbot-visual-height:100dvh;
+  --assistant-panel-gap:12px;
+  --assistant-panel-bottom:calc(var(--floating-action-inset) + (var(--floating-action-size) * 2) + var(--floating-action-gap) + var(--assistant-panel-gap));
+  --assistant-panel-top:max(16px, env(safe-area-inset-top));
+}
+.public-site .chatbot-panel {
+  position:fixed;
+  right:max(16px, calc(12px + env(safe-area-inset-right)));
+  bottom:var(--assistant-panel-bottom);
+  width:min(400px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  height:min(600px, calc(var(--chatbot-visual-height) - var(--assistant-panel-bottom) - var(--assistant-panel-top)));
+  max-height:calc(var(--chatbot-visual-height) - var(--assistant-panel-bottom) - var(--assistant-panel-top));
+  min-height:0;
+  overscroll-behavior:contain;
+}
+.public-site .chatbot-panel > header,
+.public-site .chatbot-panel > .chatbot-tools,
+.public-site .chatbot-panel > form,
+.public-site .chatbot-panel > footer { flex:0 0 auto; }
+.public-site .chatbot-panel > header { min-height:64px; padding:12px 14px; }
+.public-site .chatbot-panel > header strong { display:block; font-size:13px; line-height:1.25; }
+.public-site .chatbot-panel > header small { display:block; margin-top:3px; font-size:10px; line-height:1.35; }
+.public-site .chatbot-panel > header button { display:grid; width:30px; height:30px; place-items:center; border-radius:7px; }
+.public-site .chatbot-panel > header button:hover,
+.public-site .chatbot-panel > header button:focus-visible { background:rgba(255,255,255,.14); outline:2px solid rgba(255,201,40,.72); outline-offset:1px; }
+.public-site .chatbot-tools { max-height:104px; overflow:auto; overscroll-behavior:contain; }
+.public-site .chatbot-messages { min-height:0; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.public-site .chatbot-product > div { min-width:0; }
+.public-site .chatbot-product strong,
+.public-site .chatbot-product small,
+.public-site .chatbot-product a,
+.public-site .chatbot-product button { overflow-wrap:anywhere; }
+
+@media (max-width:760px) {
+  .public-site .chatbot-panel {
+    top:max(8px, env(safe-area-inset-top));
+    right:0;
+    bottom:calc(63px + env(safe-area-inset-bottom));
+    left:0;
+    width:auto;
+    height:auto;
+    max-height:none;
+    border-radius:16px 16px 0 0;
+  }
+  .public-site .chatbot-panel > header { min-height:60px; }
+  .public-site .chatbot-panel > form { padding:max(10px, env(safe-area-inset-bottom)) 10px 10px; }
+  .public-site .chatbot-panel input { min-height:44px; }
+  .public-site .chatbot-panel form button { min-width:44px; min-height:44px; }
 }

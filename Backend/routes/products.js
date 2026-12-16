@@ -25,6 +25,31 @@ const parsePagination = (req) => {
   return { page, limit };
 };
 
+function publicSearchPredicate(value) {
+  const terms = String(value || '')
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 8);
+
+  if (!terms.length) return { sql: '', values: [] };
+
+  const searchableProductFields = 'LOWER(CONCAT_WS(" ", p.name, p.sku, p.short_description, p.description, p.size, b.name, c.name))';
+  const searchableSpecificationFields = 'LOWER(CONCAT_WS(" ", ps_match.name, ps_match.value))';
+  const termClause = `(${searchableProductFields} LIKE ? OR EXISTS (SELECT 1 FROM product_specifications ps_match WHERE ps_match.product_id = p.id AND ${searchableSpecificationFields} LIKE ?))`;
+
+  return {
+    // Require each normalized word so multi-word brand/rating searches stay relevant.
+    sql: ` AND (${terms.map(() => termClause).join(' AND ')})`,
+    values: terms.flatMap((term) => {
+      const pattern = `%${term}%`;
+      return [pattern, pattern];
+    }),
+  };
+}
+
 function parseSpecifications(value) {
   if (value === undefined) return undefined;
   if (Array.isArray(value)) return value;
@@ -65,11 +90,9 @@ router.get('/', async (req, res, next) => {
     `;
     const values = [];
 
-    if (search) {
-      sql += ' AND (p.name LIKE ? OR p.sku LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR p.size LIKE ? OR b.name LIKE ? OR c.name LIKE ?)';
-      const term = `%${search}%`;
-      values.push(term, term, term, term, term, term, term);
-    }
+    const searchPredicate = publicSearchPredicate(search);
+    sql += searchPredicate.sql;
+    values.push(...searchPredicate.values);
 
     if (category) {
       sql += ' AND (c.slug = ? OR c.name = ?)';
@@ -105,11 +128,8 @@ router.get('/', async (req, res, next) => {
     const countValues = [];
 
     let countQuery = countSql;
-    if (search) {
-      countQuery += ' AND (p.name LIKE ? OR p.sku LIKE ? OR p.short_description LIKE ? OR p.description LIKE ? OR p.size LIKE ? OR b.name LIKE ? OR c.name LIKE ?)';
-      const term = `%${search}%`;
-      countValues.push(term, term, term, term, term, term, term);
-    }
+    countQuery += searchPredicate.sql;
+    countValues.push(...searchPredicate.values);
     if (category) {
       countQuery += ' AND (c.slug = ? OR c.name = ?)';
       countValues.push(category, category);

@@ -16,7 +16,7 @@
     "audit:featured-products": "node database/audit-featured-products.js",
     "audit:home-page": "node database/audit-home-page.js",
     "lint": "node scripts/lint.js",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "test:integration": "node --test tests/integration.test.js"
   },
   "dependencies": {
@@ -33,6 +33,7 @@
     "multer": "^2.0.2",
     "mysql2": "^3.4.1",
     "pdfjs-dist": "4.8.69",
+    "sharp": "^0.35.6",
     "tesseract.js": "5.1.1",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1"

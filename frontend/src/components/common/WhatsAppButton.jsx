@@ -1,4 +1,4 @@
-import { Phone } from "lucide-react";
+import { MapPin, Phone } from "lucide-react";
 import { getWhatsAppUrl } from "../../utils/whatsapp.js";
 import WhatsAppIcon from "./WhatsAppIcon.jsx";
 import { useLanguage } from "../../context/LanguageContext.jsx";
@@ -19,8 +19,9 @@ export default function WhatsAppButton() {
         <span>WhatsApp</span>
       </a>
       <div className="mobile-contact-dock">
-        <a href={`tel:${business.phone.replace(/\s/g, "")}`}><Phone size={18} /> {t("Call")}</a>
-        <a href={getWhatsAppUrl(undefined, business)} target="_blank" rel="noreferrer"><WhatsAppIcon className="whatsapp-icon whatsapp-icon--inverse" /> WhatsApp</a>
+        <a className="mobile-contact-call" href={`tel:${business.phone.replace(/\s/g, "")}`}><Phone size={18} /> {t("Call")}</a>
+        <a className="mobile-contact-directions" href={business.mapsDirectionsUrl || business.mapsUrl} target="_blank" rel="noopener noreferrer"><MapPin size={18} /> {t("Directions")}</a>
+        <a className="mobile-contact-whatsapp" href={getWhatsAppUrl(undefined, business)} target="_blank" rel="noreferrer"><WhatsAppIcon className="whatsapp-icon whatsapp-icon--inverse" /> WhatsApp</a>
       </div>
     </>
   );

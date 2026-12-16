@@ -115,6 +115,20 @@ export function canonicalChatbotImage(value) {
   }
 }
 
+// Brand records can use upload paths, absolute URLs, or static frontend
+// assets. Product media remains constrained by canonicalChatbotImage.
+export function canonicalChatbotBrandLogo(value) {
+  const image = String(value || '').trim();
+  if (!image) return null;
+  if (/^\/[A-Za-z0-9][A-Za-z0-9._/-]*(?:\?[A-Za-z0-9._~%=&-]+)?$/u.test(image)) return image;
+  try {
+    const url = new URL(image);
+    return /^https?:$/u.test(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function canonicalChatbotProduct(product = {}) {
   const availability = canonicalAvailability(product.stock_status || product.availability);
   return {
@@ -229,6 +243,38 @@ export async function productionGeminiAnswer({ message, history = [], products =
 
 // Preserve the existing call sites while replacing the former verbose provider prompt.
 geminiAnswer = productionGeminiAnswer;
+
+// Read-only brand discovery for broad catalogue searches. It deliberately
+// shares the chatbot catalogue service and session authorisation, so neither
+// the browser nor a separate chatbot product list can drift from public data.
+router.post('/discovery', [body('sessionId').isUUID(), body('message').trim().isLength({ min: 1, max: 240 })], async (req, res, next) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ success: false, message: 'Search validation failed.' });
+    const s = await settings();
+    if (!s.enabled) return res.status(503).json({ success: false, message: 'Chatbot is currently disabled.' });
+    const session = await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?', [req.body.sessionId]);
+    if (!authorized(req, session)) return res.status(403).json({ success: false, message: 'Invalid chat session.' });
+    const page = Math.max(1, Number(req.body.page) || 1);
+    const pageSize = Math.max(1, Math.min(6, Number(req.body.pageSize) || 6));
+    const result = await catalogue.findDetailed(req.body.originalQuery || req.body.message.trim(), { page, pageSize, brandId: req.body.brandId });
+    const discovery = result.discovery && {
+      ...result.discovery,
+      brands: result.discovery.brands.map((brand) => ({ ...brand, logo_url: canonicalChatbotBrandLogo(brand.logo_url) })),
+    };
+    return res.json({ success: true, data: {
+      language: languageFor(req.body.message, req.body.language || session.language),
+      products: canonicalChatbotProducts(result.products),
+      discovery,
+      pagination: result.pagination,
+      query: req.body.message.trim(),
+      selection: req.body.brandId ? {
+        brandId: Number(req.body.brandId),
+        originalQuery: String(req.body.originalQuery || req.body.message).trim(),
+      } : null,
+    } });
+  } catch (error) { return next(error); }
+});
 
 router.post('/message',[body('sessionId').isUUID(),body('message').trim().isLength({min:1,max:1200})],async(req,res,next)=>{try{const errors=validationResult(req);if(!errors.isEmpty())return res.status(400).json({success:false,message:'Message validation failed.'});const s=await settings();if(!s.enabled)return res.status(503).json({success:false,message:'Chatbot is currently disabled.'});const session=await queryOne('SELECT * FROM ai_chat_sessions WHERE id=?',[req.body.sessionId]);if(!authorized(req,session))return res.status(403).json({success:false,message:'Invalid chat session.'});const [today,month]=await Promise.all([queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE(created_at)=CURDATE()'),queryOne('SELECT COUNT(*) count FROM ai_chat_usage WHERE DATE_FORMAT(created_at,"%Y-%m")=DATE_FORMAT(CURDATE(),"%Y-%m")')]);if(Number(today.count)>=s.daily_limit||Number(month.count)>=s.monthly_limit)return res.status(429).json({success:false,message:'Assistant usage limit reached. Please contact the showroom.'});const text=req.body.message.trim(),language=languageFor(text,req.body.language||session.language),products=canonicalChatbotProducts(await productsFor(text)),history=await query('SELECT role,content FROM ai_chat_messages WHERE session_id=? ORDER BY id DESC LIMIT 6',[session.id]);await query('INSERT INTO ai_chat_messages (session_id,role,content) VALUES (?,?,?)',[session.id,'user',text]);let answer,mode='gemini',model=null,usage={};try{const ai=await geminiAnswer({message:text,history:history.reverse(),products,language,settings:s});answer=ai.answer;model=ai.model;usage=ai.usage;}catch(error){answer=products.length?(fallback[language]||fallback.en):localizedNoMatchAnswer(language);mode='deterministic_fallback';}await query('INSERT INTO ai_chat_messages (session_id,role,content,products_json) VALUES (?,?,?,?)',[session.id,'assistant',answer,JSON.stringify(products)]);await query('INSERT INTO ai_chat_usage (session_id,provider,model,request_type,input_tokens,output_tokens,status) VALUES (?,?,?,?,?,?,?)',[session.id,mode==='gemini'?'gemini':'fallback',model,'message',usage.promptTokenCount||null,usage.candidatesTokenCount||null,mode]);await query('UPDATE ai_chat_sessions SET language=? WHERE id=?',[language,session.id]);res.json({success:true,data:{answer,language,products,mode,model}})}catch(e){next(e)}});
 router.get('/config', async (_req,res,next)=>{try{const s=await settings();res.json({success:true,data:{enabled:Boolean(s.enabled),displayName:s.display_name,defaultLanguage:s.default_language,providerConfigured:Boolean(process.env.GEMINI_API_KEY||process.env.OPENAI_API_KEY)}})}catch(e){next(e)}});
